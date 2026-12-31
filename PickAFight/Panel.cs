@@ -524,7 +524,7 @@ sealed class Panel(Desk desk, Faces faces, int[] armies) : Kit, IUiExtension
                 T(x + 104, y + 30, each - 110, 24, $"{k.Downed} knocked out, {k.Killed} killed", Brown, .85f);
             }
         });
-        T(Pad, 640, w, 30, _v.Note.Length > 0 ? _v.Note : "Clean up before you take this mod out.", _v.Note.Length > 0 ? Gold : Soft, .9f);
+        T(Pad, 640, w, 30, _v.Note.Length > 0 ? _v.Note : "Clean up takes back what you looted. Do it before you take this mod out.", _v.Note.Length > 0 ? Gold : Soft, .9f);
 
         const float third = (w - 2 * Gap) / 3, y0 = 678;
         if (Button("clean", Pad, y0, third, 44, over ? "Clean up" : "Stop and clean up")) desk.Press(Verb.Clean);

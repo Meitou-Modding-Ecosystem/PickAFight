@@ -608,30 +608,28 @@ public sealed class FightSystem(PopulationSystem population, PopulationData data
 
     // ---- away with it
 
-    /// <summary>Takes the army, its bodies and its dropped gear out of the world. False while a squad can't go yet.</summary>
+    /// <summary>Takes the army, its bodies and its gear out of the world, looted or not. False while a squad can't go yet.</summary>
     bool Clean(World world)
     {
         OwnWork();
         if (_s.Phase == "") return true;
         if (_s.Phase != "Cleaning") { _cleanTries = 0; _s.Phase = "Cleaning"; }
         Gather(world);   // squads that only just came still need their gear marked
+        int stolen = Loot.LeaveBehind(world, _members.Concat(_npcs2), Tag);
+        if (stolen > 0) Mod.Log($"clean up: {stolen} things they took from others lie where they stood");
         var platoons = Mine(world); int left = 0;
         foreach (var p in platoons) if (!population.DespawnPlatoon(world, p.Id)) left++;
-        int items = 0;
-        foreach (var g in world.GroundItems.All.Where(g => g.Item.TagOf(Mod.Name) == Tag).ToList()) if (world.GroundItems.Take(g.Id) is not null) items++;
-        if (items > 0 || platoons.Count > 0)
+        // Once, when nobody of them is left to drop anything more.
+        var (taken, lying) = left == 0 ? Loot.TakeBack(world, data, Tag) : (0, 0);
+        if (taken + lying > 0 || platoons.Count > 0)
         {
             int others = world.GroundItems.All.Count(g => Vector2.Distance(new(g.Position.X, g.Position.Z), new(_s.X, _s.Z)) < 2000);
-            Mod.Log($"clean up: {platoons.Count - left} squads and {items} things gone, {left} squads still to go, {others} other things lie there");
+            Mod.Log($"clean up: {platoons.Count - left} squads, {lying} things on the ground and {taken} looted things gone, {left} squads still to go, {others} other things lie there");
         }
         if (left > 0 && ++_cleanTries < 60) { _s.Note = "Taking the last of them away..."; return false; }
         if (left > 0) { _s.Note = $"{left} squads can't be taken away right now. Try again in a moment."; _s.Phase = "Over"; return false; }
 
-        // What you picked up is yours now.
-        foreach (var id in Ours(world))
-            if (world.Characters.TryResolveNext(id, out int s) && world.Characters.Cold(s) is { Inventory: { } bag })
-                foreach (var item in bag.All()) if (item.TagOf(Mod.Name).Length > 0) item.SetTag(Mod.Name, "");
-        _s = new State { Number = _s.Number, Note = "Cleaned up." }; Forget();
+        _s = new State { Number = _s.Number, Note = taken == 0 ? "Cleaned up." : $"Cleaned up, with {taken} looted {(taken == 1 ? "thing" : "things")}." }; Forget();
         return true;
     }
 

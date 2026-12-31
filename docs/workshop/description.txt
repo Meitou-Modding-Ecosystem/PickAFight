@@ -26,7 +26,7 @@ Open it with the [b]FIGHT[/b] button or [b]Ctrl+F[/b].
 [list]
 [*]Bosses come as doubles. The real ones stay alive at home.
 [*]Your faction relations don't change.
-[*]Clean up takes the whole army away again.
+[*]Clean up takes the whole army away again, with the gear you looted from it. So does a rematch or the next Gauntlet round.
 [*]With [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3839368189]The Wasteland Remembers[/url], killing a double earns no boss title, and nobody in the armies comes back as a rival.
 [*]Your own people are real. They can lose limbs and they can die, so save first.
 [/list]

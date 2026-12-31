@@ -13,7 +13,7 @@ Get it on the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetail
 - **Bosses:** 63 of them, each with the people who guard them at home: Tinfist and his Anti-Slavers, the Bugmaster and his spiders, Cat-Lon and 120 Stormthralls. They come as doubles, so the real ones stay alive at home.
 - **Gauntlet:** every raid and every boss in turn, or only one of the two, easiest first, against your squad or your base. You start each round yourself. Lose, and the same fight comes again. Fights are rated from your own game's data: skills, weapons or martial arts, armor, health and numbers.
 - They break shut and locked gates. Your turrets shoot them.
-- Results: standing, down, dead, the winner and the top fighters. Then Rematch or Clean up.
+- Results: standing, down, dead, the winner and the top fighters. Then Rematch or Clean up. Both take back what you looted from the armies.
 - Real relations don't change: they fight for an army of the mod's own.
 - With The Wasteland Remembers: a boss's double gives no title, and nobody in the armies becomes a rival.
 - Outrun them and the fight ends with "You got away". If they can't get to you, it ends with "They lost your trail". If nobody can walk to you where you stand, it says so and starts nothing.
