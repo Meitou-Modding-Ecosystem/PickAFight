@@ -18,7 +18,8 @@ Get it on the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetail
 - With The Wasteland Remembers: a boss's double gives no title, and nobody in the armies becomes a rival.
 - Outrun them and the fight ends with "You got away". If they can't get to you, it ends with "They lost your trail". If nobody can walk to you where you stand, it says so and starts nothing.
 - A fight can be saved and loaded halfway, also on a server.
-- **Co-op:** on a Meitou co-op server any player can call a fight, and everyone fights it as one side and sees the same results. Everyone needs the same version of the mod. It takes no fights on clans servers.
+- **Co-op:** on a Meitou co-op server any player can call a fight, and everyone fights it as one side and sees the same results. Everyone needs the same version of the mod.
+- **Clans servers:** a clan can call a raid on its own base. The army is after that clan only and leaves the others alone. One fight at a time on the whole server, and each clan has its own Gauntlet. The server's owner decides what is allowed, see below.
 
 Open it with the FIGHT button (under WIKI in the Meitou interface, above the build button in the Faithful one) or Ctrl+F.
 
@@ -26,6 +27,15 @@ Open it with the FIGHT button (under WIKI in the Meitou interface, above the bui
 - **Raids and fighters** are lists, with the same details beside them.
 - **One to five swords** say how hard a fight is among all the raids and bosses. They don't look at your squad.
 - **While you fight** the window is a small scoreboard. "Who does what" opens the big one.
+
+**For the owner of a clans server:** two settings under Settings, Mods, PickAFight. The host or an admin changes them in game, also while the server runs. They change nothing in single player or co-op.
+
+| Setting | Choices | At first |
+|---|---|---|
+| Fights on a clans server | *Off*, *Own base only*, or *Everything* (also raids on a squad, and two armies) | Own base only |
+| Most fighters on a side on a clans server | 10 to 2,000 | 200 |
+
+On a dedicated server they are in `meitou.user.json` in its data folder: `"modSettings": { "PickAFight": { "ClansFights": "Everything", "ClansMost": "300" } }`.
 
 After each fight `log.txt` gets a line that starts with `PickAFight: fps:`, with the number of people, the average frame rate, the slowest second and the frame rate before the fight. It doesn't count the time the game is paused.
 

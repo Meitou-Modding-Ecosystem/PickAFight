@@ -59,7 +59,8 @@ sealed class Panel(Desk desk, Faces faces, int[] armies) : Kit, IUiExtension
     /// <summary>What this machine's player sees, each frame. In a co-op game the fight comes from the server.</summary>
     void Look(ModFrame f)
     {
-        desk.View = f.Snapshot.Extra<FightView>() ?? FightView.None;
+        int me = f.Snapshot.Viewer.Faction;
+        desk.View = (f.Snapshot.Extra<FightView>() ?? FightView.None).As(me);
         if (_speed.Frame(desk.View.Phase is "Arriving" or "Fighting", desk.View.Title, desk.View.Total + desk.View.OurTotal, f.Paused, f.Speed, f.Seconds) is { } line) Mod.Log(line);
         (desk.Lead, desk.Look) = (f.Selected.Count > 0 ? f.Selected[0] : CharacterId.None, f.CameraTarget);
         if (s_open && _frames++ % 20 == 0)
@@ -72,7 +73,7 @@ sealed class Panel(Desk desk, Faces faces, int[] armies) : Kit, IUiExtension
                 // The game frames a live portrait for a person's head, so a gorillo keeps the one from his poster.
                 if (c.Faction >= 0 && armies.Contains(c.Faction) && !faces.Beast(c.RecordId)) _living.TryAdd(c.RecordId, c.Id);
             }
-            _mine = [.. f.Snapshot.Characters.Where(c => c.IsPlayer).Select(c => (c.Id, c.Name)).OrderByDescending(c => c.Id == desk.Lead)];
+            _mine = [.. f.Snapshot.Characters.Where(c => c.IsPlayer && (!desk.View.Clans || c.Faction == me)).Select(c => (c.Id, c.Name)).OrderByDescending(c => c.Id == desk.Lead)];
         }
         // Once per game, and not while somebody still makes their character.
         if (desk.View.Fresh && f.WorldNumber != _world && f.UiVisible && !f.IsOpen("editor")) (_world, _openNow) = (f.WorldNumber, true);
@@ -105,10 +106,11 @@ sealed class Panel(Desk desk, Faces faces, int[] armies) : Kit, IUiExtension
     {
         if (_openNow) { (_openNow, s_open) = (false, true); Mode(1); }
         _v = desk.View;
-        bool on = _v.Phase is "Arriving" or "Fighting" or "Cleaning";
+        // Another clan's fight is none of your business until you ask.
+        bool on = _v.Phase is "Arriving" or "Fighting" or "Cleaning" && !_v.Taken;
         if (!on) _more = false;
         // The results come up by themselves, also when the small window was closed.
-        if (_wasOn && _v.Phase == "Over") s_open = true;
+        if (_wasOn && _v is { Phase: "Over", Taken: false }) s_open = true;
         _wasOn = on;
         // While they fight the window is small and lies under the game's own, so that you can see and give orders.
         _small = on && !_more;
@@ -116,13 +118,29 @@ sealed class Panel(Desk desk, Faces faces, int[] armies) : Kit, IUiExtension
         if (!s_open) { _clicked = ""; _turned = 0; return root; }
         Begin(c, root);
         _s = Math.Clamp(Math.Min(c.Viewport.Height / 1080f, c.Viewport.Width / (Wide + 20)), .5f, 2.5f);
-        if (_v.Closed) Window(560, 150, "PICK A FIGHT", () => C(Pad, 70, 512, 40, "This is a clans server. Fights are for co-op and single player.", Ink));
+        if (_v.Closed) Window(560, 150, "PICK A FIGHT", () => C(Pad, 70, 512, 40, "The owner of this clans server has fights turned off.", Ink));
+        else if (_v.Taken) Taken();
         else if (_small) Live();
         else if (_v.Phase != "") Result();
+        else if (_v is { OnlyBase: true, Base: null }) Window(640, 190, "PICK A FIGHT", () =>
+        {
+            C(Pad, 66, 592, 40, "On this server you can call a raid on your own base.", Ink); C(Pad, 104, 592, 40, _v.Note.Length > 0 ? _v.Note : "Build one first, then come back.", Soft);
+        });
         else Setup();
         _clicked = ""; _turned = 0;
         return root;
     }
+
+    /// <summary>What you see of another clan's fight.</summary>
+    void Taken() => Window(700, 262, "PICK A FIGHT", () =>
+    {
+        const float w = 700 - 2 * Pad; bool over = _v.Phase is "Over" or "Cleaning";
+        C(Pad, 62, w, 34, $"{(_v.By.Length > 0 ? _v.By : "Another clan")} {(over ? "had" : "has")} a fight on: {_v.Title}", Gold, .95f);
+        T(Pad, 104, w * .4f, 26, _v.NameB == "You" ? "Their side" : _v.NameB.Replace(" and you", " and them"), Ink, .9f); Right(Pad + w * .4f, 104, w * .6f, 26, Count(_v.OurTotal, _v.OurStanding, _v.OurDead), Soft, .88f);
+        T(Pad, 132, w * .4f, 26, _v.NameB == "You" ? "The army" : _v.NameA, Ink, .9f); Right(Pad + w * .4f, 132, w * .6f, 26, Count(_v.Total, _v.Standing, _v.Dead), Soft, .88f);
+        C(Pad, 176, w, 28, "This server has one fight at a time.", Ink, .95f);
+        C(Pad, 204, w, 28, over ? "It is over. Yours can start once it is cleaned up, in five minutes at most." : "Yours can start once this one is over and cleaned up.", Soft, .88f);
+    });
 
     void Window(float w, float h, string title, Action draw, bool iron = true)
     {
@@ -152,6 +170,7 @@ sealed class Panel(Desk desk, Faces faces, int[] armies) : Kit, IUiExtension
     {
         // Your base is the first choice as soon as you have one, and a gauntlet that is on comes before both.
         if (_v.Base is null) { _baseSeen = false; if (_mode == 0) Mode(1); } else if (!_baseSeen) { _baseSeen = true; Mode(0); }
+        if (_v.OnlyBase && _mode is 1 or 2) Mode(0);
         if (_v.Gauntlet is null) _runSeen = false; else if (!_runSeen) { _runSeen = true; Mode(3); }
         _wanted ??= [.. desk.Order(true, Rounds.Bosses).Reverse()];
         foreach (var p in _picks) p.Army ??= p == _picks[0] ? _wanted.FirstOrDefault() ?? desk.Raids.FirstOrDefault() : _wanted.Skip(1).FirstOrDefault() ?? desk.Raids.FirstOrDefault();
@@ -164,11 +183,12 @@ sealed class Panel(Desk desk, Faces faces, int[] armies) : Kit, IUiExtension
     {
         string[] names = [_v.Base is null ? "No base yet" : "Raid my base", "Raid my squad", "Two armies", "Gauntlet"];
         float each = (w - 3 * Gap) / 4;
-        for (int i = 0; i < 4; i++) if (Button("mode" + i, x + i * (each + Gap), y, each, Line, names[i], i == _mode, off: i == 0 && _v.Base is null)) Mode(i);
+        for (int i = 0; i < 4; i++) if (Button("mode" + i, x + i * (each + Gap), y, each, Line, names[i], i == _mode, off: i == 0 && _v.Base is null || i is 1 or 2 && _v.OnlyBase)) Mode(i);
     }
 
     bool _sure;
-    int People(Pick p) => Sizes[p.Size] == 0 ? p.Army?.Size ?? 0 : Sizes[p.Size];
+    int People(Pick p) => Capped(Sizes[p.Size] == 0 ? p.Army?.Size ?? 0 : Sizes[p.Size]);
+    int Capped(int people) => _v.Most > 0 ? Math.Min(people, _v.Most) : people;
     int Level(Choice c, int people) => desk.Level(c, people, _v.Battlefield);
 
     List<Choice> Shown(Pick p, out string who)
@@ -318,7 +338,7 @@ sealed class Panel(Desk desk, Faces faces, int[] armies) : Kit, IUiExtension
     {
         if (Button(id + "-", x, y, 36, Line, "-", off: p.Size == 0)) p.Size--;
         C(x + 38, y, 74, Line, $"{People(p)}", Gold, 1.15f);
-        if (Button(id + "+", x + 114, y, 36, Line, "+", off: p.Size == Sizes.Length - 1)) p.Size++;
+        if (Button(id + "+", x + 114, y, 36, Line, "+", off: p.Size == Sizes.Length - 1 || _v.Most > 0 && Sizes[p.Size] >= _v.Most)) p.Size++;
     }
 
     void From(float x, float y, float w, bool letters)
@@ -447,10 +467,10 @@ sealed class Panel(Desk desk, Faces faces, int[] armies) : Kit, IUiExtension
         if (g is null)
         {
             const float half = (Wide - 2 * Pad - 3 * Gap) / 2;
-            if (_v.Base is null) _runAtBase = false;
+            if (_v.Base is null) _runAtBase = false; else if (_v.OnlyBase) _runAtBase = true;
             T(Pad, 528, 110, Line, "Where", Soft);
             if (Button("runbase", Pad + 110, 528, 215, Line, _v.Base is null ? "No base yet" : "At my base", _runAtBase, off: _v.Base is null)) _runAtBase = true;
-            if (Button("runsquad", Pad + 333, 528, 215, Line, "At my squad", !_runAtBase)) _runAtBase = false;
+            if (Button("runsquad", Pad + 333, 528, 215, Line, "At my squad", !_runAtBase, off: _v.OnlyBase)) _runAtBase = false;
             From(Pad + half + 24, 528, half - 24, false);
             T(Pad, 576, 110, Line, "Who", Soft);
             string[] what = ["Raids and bosses", "Only raids", "Only bosses"];

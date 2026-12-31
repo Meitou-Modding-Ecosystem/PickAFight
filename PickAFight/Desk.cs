@@ -30,6 +30,9 @@ public sealed record GauntletView(IReadOnlyList<Choice?> Queue, int Round, int W
 /// <summary>One line of the results: a fighter with the people it put down.</summary>
 public sealed record Killer(string Name, bool Ours, bool SideB, int Downed, int Killed, CharacterId Id);
 
+/// <summary>What a clan on a clans server has: its base and its own gauntlet.</summary>
+public sealed record Side(int Faction, string? Base, GauntletView? Run);
+
 /// <summary>What the window shows of the fight. Phase: "", "Arriving", "Fighting", "Over", "Cleaning".</summary>
 public sealed record FightView(string Phase, string Title, string Where, int Total, int Standing, int Dead, int OurTotal, int OurStanding, int OurDead,
     string Winner, double Seconds, string Note, IReadOnlyList<Killer> Top, bool CanRematch, string? Base,
@@ -39,8 +42,27 @@ public sealed record FightView(string Phase, string Title, string Where, int Tot
     public string By { get; init; } = "";
     /// <summary>A battlefield game with no fight yet: the window opens by itself.</summary>
     public bool Fresh { get; init; }
-    /// <summary>The world takes no fights: a clans server.</summary>
+    /// <summary>The world takes no fights: a clans server whose owner has them off.</summary>
     public bool Closed { get; init; }
+    public bool Clans { get; init; }
+    /// <summary>The server's owner lets clans fight at their own base only.</summary>
+    public bool OnlyBase { get; init; }
+    /// <summary>The most fighters on a side. 0: the mod's own limit.</summary>
+    public int Most { get; init; }
+    /// <summary>On a clans server, the faction whose fight and note this is.</summary>
+    public int Clan { get; init; } = -1;
+    /// <summary>On a clans server, every clan with somebody there.</summary>
+    public IReadOnlyList<Side> Sides { get; init; } = [];
+    /// <summary>The fight is another clan's.</summary>
+    public bool Taken { get; init; }
+
+    /// <summary>The same as one clan sees it. The world sends one for everybody.</summary>
+    public FightView As(int faction)
+    {
+        if (!Clans) return this;
+        var side = Sides.FirstOrDefault(s => s.Faction == faction); bool mine = Clan == faction;
+        return this with { Base = side?.Base, Gauntlet = side?.Run, IsRound = IsRound && mine, Taken = Phase != "" && !mine, Note = mine ? Note : "" };
+    }
 
     /// <summary>The army, and the one it fights when that isn't you.</summary>
     public Choice? A { get; init; }
@@ -96,7 +118,7 @@ public sealed class Desk(IReadOnlyList<Choice> raids, IReadOnlyList<Choice> unit
     {
         var a = on.Arguments;
         (Lead, Look) = (on.Selected.Count > 0 ? on.Selected[0] : CharacterId.None, on.Target);
-        View = on.Snapshot.Extra<FightView>() ?? FightView.None;
+        View = (on.Snapshot.Extra<FightView>() ?? FightView.None).As(on.Snapshot.Viewer.Faction);
         string first = a.Count > 0 ? a[0].ToLowerInvariant() : "status";
         if (first is "clean" or "rematch") { Press(first == "clean" ? Verb.Clean : Verb.Rematch); return "asked"; }
         // gauntlet base|squad <side>, or gauntlet next|skip|stop
@@ -134,7 +156,7 @@ public sealed class Desk(IReadOnlyList<Choice> raids, IReadOnlyList<Choice> unit
             return $"asked: {one.Name} against {other.Name}";
         }
         var v = View;
-        return first == "status" ? $"{(v.Phase == "" ? "no fight" : v.Phase)} {v.Title} {v.Where}: {v.Standing} standing, {v.Total - v.Standing - v.Dead} down, {v.Dead} dead of {v.Total}; "
+        return first == "status" ? (v.Clans ? $"clans, {(v.Closed ? "off" : v.OnlyBase ? "own base only" : "everything")}, most {v.Most}, base {v.Base ?? "none"}{(v.Taken ? $", taken by {v.By}" : "")} | " : "") + $"{(v.Phase == "" ? "no fight" : v.Phase)} {v.Title} {v.Where}: {v.Standing} standing, {v.Total - v.Standing - v.Dead} down, {v.Dead} dead of {v.Total}; "
             + $"{v.NameB} {v.OurStanding} standing, {v.OurTotal - v.OurStanding - v.OurDead} down, {v.OurDead} dead of {v.OurTotal}; winner {v.Winner}; {v.Note} | "
             + string.Join(", ", v.Top.Select(k => $"{k.Name} {k.Downed}/{k.Killed}"))
             + (v.Gauntlet is { } g ? $" | gauntlet round {Math.Min(g.Round + 1, g.Queue.Count)} of {g.Queue.Count}, won {g.Won}, lost {g.Lost}, skipped {g.Skipped}, next {g.Next?.Name}{(v.IsRound ? ", this is a round" : "")}" : "") : "see 'help pickafight'";

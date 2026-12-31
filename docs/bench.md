@@ -63,7 +63,7 @@ On the bench, by a script, on Meitou 0.58.0 (code-mod API 11), from 2026-12-29. 
 | Two players 9,400 units apart | The raid goes to the one who called it, and only their people count |
 | The caller leaves in the middle | The fight goes on. The other player can clean up |
 | Players still making their characters | No fight, and the window says why |
-| Clans server | No fight |
+| Clans server | No fight (until 0.3.0) |
 
 The new window, clicked through by a script on a drawn 1920 by 1080 screen: the board, the card, two armies, the lists, the Gauntlet's first round to its results and on to the next, and a raid on a base with a rematch and a clean-up. A joined co-op player at 1280 by 720: picks a poster, starts the fight, and both players see the same numbers.
 
@@ -184,7 +184,23 @@ On the bench, by a script, Meitou 0.60.0, 2026-12-31. A script put a boss army's
 - `tools/refcheck.sh`: nothing missing on 0.58.0 and 0.60.0.
 - A joined fight and its rematch, and three-player co-op with a server restart: as before.
 
+## 0.3.0: clans servers
+On the bench, by a script, Meitou 0.60.0, 2026-12-31. A server with `--player-mode clans` and three players, a clan each, on one machine.
+- **Off:** nobody can start anything. Turned off during a fight, the fight is cleaned up.
+- **Own base only (how it starts out):** a raid on a squad is refused, also with no base yet. A raid on the caller's base comes with 200 people at most (asked for 500).
+- **Everything:** raids on a squad and two armies, cut down to the owner's limit (60 of 500). Refused beside another clan's base.
+- **Only the caller's clan is attacked.** Two other squads stood beside a fight of 60: every blow went between the army and the caller's clan. Two armies fought each other with three clans near and hit none of them.
+- Another clan sees whose fight it is. It can't clean it up or start its own.
+- Each clan's Gauntlet is its own. A fight saved halfway goes on after a server restart, still against the same clan only.
+- A clan that left during its fight: cleaned up after 189 seconds, and the next clan could start.
+- The setting changed by an admin in the game's settings while the server ran: everyone had it at once.
+- `tools/refcheck.sh`: nothing missing on 0.58.0 and 0.60.0.
+- In the Faithful interface the game's own base panel covers the FIGHT button while you look at your base. Ctrl+F is the other way in (the key itself was not pressed here).
+- Three-player co-op with a server restart: as before.
+
 ## Not tested
+- A clans server with more than three clans, two players in one clan, allied clans, or over the internet
+- The clean-up of a clan's fight five minutes after it ended
 - Looted gear taken back between two Gauntlet rounds (the same clean-up step runs there)
 - Co-op over the internet, a game hosted from the title screen, more than three players
 - The Gauntlet played from the first round to the last. The order comes from raids fighting each other, not a player's squad

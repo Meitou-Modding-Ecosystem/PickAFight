@@ -45,6 +45,23 @@ public static class Rules
     public static Verdict Ahead(int upA, int allA, int upB, int allB) =>
         ((long)upA * allB).CompareTo((long)upB * allA) switch { > 0 => Verdict.A, < 0 => Verdict.B, _ => Verdict.Draw };
 
+    /// <summary>What the owner of a clans server allows.</summary>
+    public enum Clans { Off, OwnBase, Everything }
+
+    /// <summary>On a clans server there is one fight at a time. Once its clan has been away this long, it is cleaned up for the next: three minutes.</summary>
+    public const int AwayTicks = 5400;
+
+    /// <summary>The same for a fight that is over, clan there or not: five minutes.</summary>
+    public const int OverTicks = 9000;
+
+    /// <summary>Why a clan can't have the fight it asks for, or null when it can.</summary>
+    public static string? Refusal(Clans allowed, bool atBase, bool two) => allowed switch
+    {
+        Clans.Off => "The owner of this server has fights turned off.",
+        Clans.OwnBase when !atBase || two => "The owner of this server allows raids on your own base only.",
+        _ => null,
+    };
+
     public enum Verdict { None, A, B, Draw }
 
     /// <summary>A side has lost once nobody of it stood for a while. Side A is only counted once it is all there.</summary>
