@@ -35,7 +35,11 @@ Open it with the [b]FIGHT[/b] button or [b]Ctrl+F[/b].
 Two new game starts keep all of this apart from your real saves. [b]Battlefield: Watch[/b] is you alone with a good view. [b]Battlefield: Join In[/b] gives you ten veterans.
 
 [h2]Co-op[/h2]
-On a Meitou co-op server, any player can call a fight and everyone fights it on the same side. Everyone needs the same version of the mod. It doesn't work on clans servers.
+On a Meitou co-op server, any player can call a fight and everyone fights it on the same side. Everyone needs the same version of the mod.
+
+[h2]Clans servers[/h2]
+Call a raid on your own base. The army comes for your clan and leaves the others alone. There is one fight at a time on the whole server.
+The server's owner decides under Settings, Mods: fights off, own base only (how it starts out), or everything, and how many fighters can come.
 
 [h2]How big can it get?[/h2]
 Up to 2,000 people on each side. Over 1,000 a side is for very strong PCs, so the mod warns you and asks twice.

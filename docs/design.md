@@ -37,8 +37,17 @@ Built with Meitou 0.58.0's own hooks for mods (`RegisterCommand`, `RegisterSnaps
 - Any player can start, stop, skip or clean up. There is no vote.
 - The fight comes to the player who asked: to whoever they have selected, else to their side's nearest to their camera. The window says who called it.
 - Everyone needs the same version of the mod. The server refuses the rest.
-- Clans servers: the mod takes no fights there. Every player is a faction of their own, and anyone could call 1,000 people.
 - Raids don't grow with the number of players. The + button does that for a single fight, not for the Gauntlet.
+
+## Clans servers
+Every player leads a faction of their own there, so a fight belongs to the clan of whoever called it.
+- The server's owner decides with two server-wide settings (`Settings.cs`): off, own base only, or everything, and the most fighters on a side. Own base only and 200 until then. The world checks both for every command, not just the window.
+- The army is that clan's enemy and neutral to every other clan. The game makes a new clan everybody's enemy, so this is looked at again every half second during a fight.
+- Only that clan's people count, and only its members can stop, rematch or clean up. The others see whose fight it is.
+- One fight at a time on the whole server. It is cleaned up by itself once its clan has been away for three minutes, five minutes after it ended, or when the owner turns fights off.
+- Each clan has its own Gauntlet. They are all kept in the save, by the clan's id.
+- With everything allowed, a fight still doesn't start within 3,000 units of another clan's base.
+- Allied clans don't count on your side, and the army leaves them alone.
 
 ## Save safety
 | Risk | What the mod does |

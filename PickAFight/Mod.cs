@@ -135,10 +135,12 @@ public sealed class Mod : IMod, IModDataPhase
         var raids = Catalog.Raids(c.Data); var units = Catalog.Units(c.Data); var bosses = Catalog.Bosses(c.Data);
         var danger = new Danger(c.Data);
         var desk = new Desk(raids, units, bosses, danger);
+        var settings = new Settings();
+        c.AddSettings(settings);
         (desk.Send, desk.Tick) = (c.Enqueue, () => c.Tick);
-        c.RegisterCommand("press", new PressCodec(desk), (world, _) => Press.Allowed(world));
+        c.RegisterCommand("press", new PressCodec(desk), (world, _) => Press.Allowed(world, settings));
         c.RegisterSnapshotExtra("fight", new ViewCodec(desk));
-        c.AddSystem("fights", ctx => new FightSystem(ctx.Find<PopulationSystem>()!, ctx.Data, ctx.Find<CombatSystem>()!, ctx.Find<LockSystem>()!, desk), SystemAnchor.End);
+        c.AddSystem("fights", ctx => new FightSystem(ctx.Find<PopulationSystem>()!, ctx.Data, ctx.Find<CombatSystem>()!, ctx.Find<LockSystem>()!, desk, settings), SystemAnchor.End);
         Panel.Add(c, desk, danger);
         c.AddConsoleCommand("pickafight", "pickafight raid|boss|unit <number> <people, 0 = its own> base|squad <north|east|south|west> | versus raid|boss|unit <number> <people> raid|boss|unit <number> <people> watch|join <side> | gauntlet base|squad <side> [raids|bosses] | gauntlet next|skip|stop | clean | rematch | status | list [text]",
             "Pick a Fight: starts, ends and shows fights", a => desk.Typed(a));

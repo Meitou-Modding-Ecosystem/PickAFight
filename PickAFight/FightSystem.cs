@@ -15,7 +15,7 @@ using Meitou.Simulation.Population;
 namespace PickAFight;
 
 /// <summary>Brings the army, keeps it on its targets, counts, and takes it away again. One fight at a time.</summary>
-public sealed class FightSystem(PopulationSystem population, PopulationData data, CombatSystem combat, LockSystem locks, Desk desk)
+public sealed class FightSystem(PopulationSystem population, PopulationData data, CombatSystem combat, LockSystem locks, Desk desk, Settings settings)
     : ISnapshotSource, ITickSystem, IModSaveData, IWorldReady, ICombatHitObserver, IKnockoutObserver, ICharacterDeathObserver, IChooserOwner, IGoalDesireFilter
 {
     /// <summary>All that a save has to hold. Platoons carry the fight's number as their tag, their gear too.</summary>
@@ -33,6 +33,9 @@ public sealed class FightSystem(PopulationSystem population, PopulationData data
         public int People { get; set; }
         public bool Battlefield { get; set; }
         public Gauntlet? Run { get; set; }
+        /// <summary>On a clans server: the faction whose fight it is, by its id, and every clan's own gauntlet.</summary>
+        public string Clan { get; set; } = "";
+        public Dictionary<string, Gauntlet> Runs { get; set; } = [];
         /// <summary>This fight is a round of the gauntlet.</summary>
         public bool IsRound { get; set; }
         public bool AtBase { get; set; }
@@ -64,8 +67,14 @@ public sealed class FightSystem(PopulationSystem population, PopulationData data
     State _s = new();
     /// <summary>The game was begun with one of our starts. Then named leaders come along.</summary>
     bool _field;
+    /// <summary>The gauntlet and its raids of whoever the fight belongs to.</summary>
     Gauntlet? _run;
     List<Choice?> _queue = [];
+    /// <summary>On a clans server: whose fight it is, as a place in the world's faction list. Everywhere else -1, as all players are one side.</summary>
+    int _clan = -1;
+    readonly Dictionary<string, (Gauntlet Run, List<Choice?> Queue)> _runs = [];
+    int _away, _over;
+    Rules.Clans _where; int _most = Rules.MostFighters;
     bool _loaded;
     int _quietArmy, _quietOurs, _cleanTries, _gone, _calm;
     int _army = -1, _army2 = -1;
@@ -85,28 +94,65 @@ public sealed class FightSystem(PopulationSystem population, PopulationData data
     {
         _army = data.FactionIndex(Catalog.ArmyA); _army2 = data.FactionIndex(Catalog.ArmyB);
         if (!fromSave) _field = world.Players.StartId is Catalog.StartWatch or Catalog.StartFight;
-        if (_loaded && _s.Phase != "") { LeaveAlone(_s.Army2 != ""); Mod.Log($"fight {_s.Number} {_s.Title} came back from the save: {_s.Phase}, {Mine(world).Count} squads"); }
+        if (Press.Clans(world)) _clan = world.Players.Factions.FirstOrDefault(f => f.Exists && IdOf(f.Index) == _s.Clan)?.Index ?? -1;
+        if (_loaded && _s.Phase != "") { LeaveAlone(_s.Army2 != ""); if (Press.Clans(world)) Feel(world); Mod.Log($"fight {_s.Number} {_s.Title} came back from the save: {_s.Phase}, {Mine(world).Count} squads"); }
         Show(world);
     }
 
-    public void Write(Stream stream) { _s.Battlefield = _field; _s.Run = _run; JsonSerializer.Serialize(stream, _s); }
-    public void Read(Stream stream) { _s = JsonSerializer.Deserialize<State>(stream) ?? new(); _field = _s.Battlefield; SetRun(_s.Run); _loaded = true; }
+    public void Write(Stream stream) { _s.Battlefield = _field; _s.Run = _runs.TryGetValue("", out var shared) ? shared.Run : null; _s.Runs = _runs.Where(r => r.Key != "").ToDictionary(r => r.Key, r => r.Value.Run); JsonSerializer.Serialize(stream, _s); }
+    public void Read(Stream stream) { _s = JsonSerializer.Deserialize<State>(stream) ?? new(); _field = _s.Battlefield; _loaded = true;
+        _runs.Clear();
+        if (_s.Run is { } shared) _runs[""] = (shared, Raids(shared));
+        foreach (var (clan, run) in _s.Runs) _runs[clan] = (run, Raids(run));
+        FindRun();
+    }
+
+    string IdOf(int faction) => data.Relations.FactionOf(faction)?.Id ?? "";
+
+    /// <summary>Hands the mod to the clan of whoever pressed the button. False while another clan's fight is on, or when they have no clan yet.</summary>
+    bool Turn(World world, Press by)
+    {
+        if (world.Players.SeatOf(by) is not { Faction: { Exists: true, Dissolved: false } } seat) return false;
+        string id = IdOf(seat.Faction.Index);
+        if (_s.Phase != "") return _s.Clan == id;
+        if (_s.Clan != id) { _s.Clan = id; _s.Note = ""; }
+        _clan = seat.Faction.Index; FindRun();
+        return true;
+    }
+
+    /// <summary>A clans server has one fight at a time, so nobody may hold it up: neither a clan that left nor results that nobody closes.</summary>
+    void Tidy(World world)
+    {
+        if (_s.Phase is "" or "Cleaning") { _away = _over = 0; return; }
+        bool there = world.Players.Of(_clan) is { Dissolved: false } clan && world.Players.PresentSeatsOf(clan) > 0;
+        _away = there ? 0 : _away + Look; _over = _s.Phase == "Over" ? _over + Look : 0;
+        string? why = _where == Rules.Clans.Off ? "the server's owner turned fights off" : _away >= Rules.AwayTicks ? "its clan is away" : _over >= Rules.OverTicks ? "it has been over for a while" : null;
+        if (why is null) { Feel(world); return; }
+        Mod.Log($"fight {_s.Number} is cleaned up: {why}");
+        // A round that nobody saw to its end counts for nothing.
+        _s.IsRound = false; Clean(world); Show(world);
+    }
 
     readonly Queue<Press> _asks = [];
     FightView _view = FightView.None;
     public object? Publish(World world) => _view;
 
-    public void Inputs(World world, IReadOnlyList<SimCommand> commands) { foreach (var c in commands) if (c is Press p) _asks.Enqueue(p); }
+    public void Inputs(World world, IReadOnlyList<SimCommand> commands)
+    {
+        if (Press.Clans(world)) (_where, _most) = (settings.Where, Math.Clamp(settings.ClansMost, 1, Rules.MostFighters)); else (_where, _most) = (Rules.Clans.Everything, Rules.MostFighters);
+        foreach (var c in commands) if (c is Press p) _asks.Enqueue(p);
+    }
 
     public void SlowWorld(World world)
     {
         while (_asks.TryDequeue(out var p))
         {
-            if (!Press.Allowed(world)) continue;
+            if (_where == Rules.Clans.Off || Press.Clans(world) && !Turn(world, p)) continue;
             if (p.Ask is { } a) Start(world, a, p);
             else if (p.Verb == Verb.Clean) { if (_s.Phase != "") Clean(world); }
             else if (p.Run is { } g)
             {
+                if (Rules.Refusal(_where, g.AtBase, false) is { } no) { if (_s.Phase == "") Refuse(no); Show(world); continue; }
                 SetRun(new Gauntlet { Queue = [.. desk.Order(_field, g.What).Select(c => c.Id)], AtBase = g.AtBase, Side = g.Side });
                 Mod.Log($"gauntlet: {_run!.Queue.Count} rounds");
                 Next(world, p);
@@ -123,6 +169,7 @@ public sealed class FightSystem(PopulationSystem population, PopulationData data
             }
             Show(world);
         }
+        if (Press.Clans(world) && world.Tick % Look == 0) Tidy(world);
         if (On) { _s.Ticks++; if (world.Tick % Look == 0) Timed(() => { Follow(world); Show(world); }); }
         else if (_s.Phase == "Over" && _s.Army2 != "" && world.Tick % Look == 0) { Stay(world); if (world.Tick % 60 == 0) Show(world); }
         else if (_s.Phase == "Cleaning" && world.Tick % Look == 0) { Clean(world); Show(world); }
@@ -151,8 +198,9 @@ public sealed class FightSystem(PopulationSystem population, PopulationData data
     void Start(World world, Ask ask, Press by)
     {
         if (_s.Phase is not "") { if (Mine(world).Count > 0) { _s.Note = "Clean up the last fight first."; return; } }
+        if (Rules.Refusal(_where, ask.AtBase, ask.Army2 is not null) is { } no) { Refuse(no); return; }
         var ours = Ours(world);
-        if (ours.Count == 0) { Refuse(world.Player.InCreation ? "Finish making your characters first." : "Nobody in your squad is alive."); return; }
+        if (ours.Count == 0) { Refuse((world.Players.Of(_clan)?.InCreation ?? world.Player.InCreation) ? "Finish making your characters first." : "Nobody in your squad is alive."); return; }
 
         // The one who asked, or their nearest to where they look: in a co-op game each player's squad may be somewhere else.
         var look = new Vector2(by.X, by.Z);
@@ -167,6 +215,7 @@ public sealed class FightSystem(PopulationSystem population, PopulationData data
         else { at = lead; where = "your squad"; }
         // Your own base may stand near a town: that is where you built it.
         if (!ask.AtBase && NearTown(at) is { } near) { Refuse($"Too close to {near}. Its people would get hurt."); return; }
+        if (!ask.AtBase && NearBase(world, at) is { } theirs) { Refuse($"Too close to {theirs}, which belongs to another clan."); return; }
         ours.RemoveAll(o => Vector2.Distance(Place(world, o), at) > InReach + reach);
         if (ours.Count == 0) { Refuse($"Nobody of yours is near {where}."); return; }
 
@@ -174,12 +223,12 @@ public sealed class FightSystem(PopulationSystem population, PopulationData data
         bool two = ask.Army2 is not null, withYou = !two || ask.Join;
         // To watch, you stand beside the field and not in it.
         if (!withYou) at += new Vector2(-dz, dx) * Aside;
-        int people = Math.Clamp(ask.People > 0 ? ask.People : ask.Army.Size, 1, Rules.MostFighters);
-        int people2 = two ? Math.Clamp(ask.People2 > 0 ? ask.People2 : ask.Army2!.Size, 1, Rules.MostFighters) : 0;
+        int people = Math.Clamp(ask.People > 0 ? ask.People : ask.Army.Size, 1, _most);
+        int people2 = two ? Math.Clamp(ask.People2 > 0 ? ask.People2 : ask.Army2!.Size, 1, _most) : 0;
         string title = $"{ask.Army.Name} ({ask.Army.Faction})";
         _s = new State
         {
-            Number = _s.Number + 1, Phase = "Arriving", Army = ask.Army.Id, People = people, AtBase = ask.AtBase, Side = ask.Side, IsRound = ask.Round,
+            Number = _s.Number + 1, Clan = _s.Clan, Phase = "Arriving", Army = ask.Army.Id, People = people, AtBase = ask.AtBase, Side = ask.Side, IsRound = ask.Round,
             Army2 = ask.Army2?.Id ?? "", People2 = people2, WithYou = withYou,
             Title = two ? $"{title} against {ask.Army2!.Name} ({ask.Army2.Faction})" : title,
             NameA = two ? ask.Army.Name : "Them", NameB = !two ? "You" : withYou ? $"{ask.Army2!.Name} and you" : ask.Army2!.Name,
@@ -187,8 +236,7 @@ public sealed class FightSystem(PopulationSystem population, PopulationData data
         };
         if (two && _s.NameA == _s.NameB) (_s.NameA, _s.NameB) = (_s.NameA + " 1", _s.NameB + " 2");
         Forget();
-        Feel(world, _army, withYou ? -100 : 0);
-        Feel(world, _army2, two && withYou ? 100 : two ? 0 : -100);
+        Feel(world);
         LeaveAlone(two);
 
         // Two armies start nearer the middle, as they walk towards each other.
@@ -210,11 +258,21 @@ public sealed class FightSystem(PopulationSystem population, PopulationData data
 
     const float Aside = 700;
 
-    /// <summary>What an army thinks of you. The armies are ours alone, so nothing of your game's changes.</summary>
-    void Feel(World world, int army, float how)
+    /// <summary>
+    /// What the armies think of you. They are ours alone, so nothing of your game's changes. The other clans on a clans server are not in the fight, and
+    /// a new one starts out as everybody's enemy, so there it is looked at again and again.
+    /// </summary>
+    void Feel(World world)
     {
-        int you = data.Relations.PlayerFaction;
-        data.Relations.Set(army, you, how); data.Relations.Set(you, army, how);
+        bool two = _s.Army2 != "", with = _s.WithYou;
+        if (!Press.Clans(world)) { Set(data.Relations.PlayerFaction, true); return; }
+        foreach (var f in world.Players.Factions) if (f.Exists) Set(f.Index, f.Index == _clan);
+
+        void Set(int you, bool inIt)
+        {
+            foreach (var (army, how) in ((int, float)[])[(_army, inIt && with ? -100 : 0), (_army2, !inIt ? 0 : two && with ? 100 : two ? 0 : -100)])
+                if (data.Relations.Get(army, you) != how) { data.Relations.Set(army, you, how); data.Relations.Set(you, army, how); }
+        }
     }
 
     /// <summary>
@@ -277,9 +335,13 @@ public sealed class FightSystem(PopulationSystem population, PopulationData data
 
     void SetRun(Gauntlet? run)
     {
-        _run = run;
-        _queue = run is null ? [] : [.. run.Queue.Select(id => desk.Find(id))];
+        if (run is null) _runs.Remove(_s.Clan); else _runs[_s.Clan] = (run, Raids(run));
+        FindRun();
     }
+
+    void FindRun() => (_run, _queue) = _runs.TryGetValue(_s.Clan, out var had) ? had : (null, []);
+    List<Choice?> Raids(Gauntlet run) => [.. run.Queue.Select(id => desk.Find(id))];
+    static GauntletView View(Gauntlet run, List<Choice?> queue) => new(queue, run.Round, run.Won, run.Lost, run.Skipped, run.AtBase, run.Side, run.Seconds);
 
     /// <summary>Sends the gauntlet's next raid, or the same one again after a loss.</summary>
     void Next(World world, Press by)
@@ -294,13 +356,14 @@ public sealed class FightSystem(PopulationSystem population, PopulationData data
         Start(world, new Ask(_queue[_run.Round]!, 0, _run.AtBase, _run.Side) { Round = true }, by);
     }
 
-    void Refuse(string why) { _s = new State { Number = _s.Number, Note = why }; Mod.Log("no fight: " + why); }
+    void Refuse(string why) { _s = new State { Number = _s.Number, Clan = _s.Clan, Note = why }; Mod.Log("no fight: " + why); }
 
     void Forget() { Wasteland.Forget(); _still = null; _quietArmy = _quietOurs = _cleanTries = _gone = _calm = 0; _been.Clear(); _tagged.Clear(); _orders.Clear(); _marches.Clear(); _tried.Clear(); _lastHit.Clear(); _names.Clear(); _down.Clear(); }
 
     /// <summary>The player's outpost nearest a point.</summary>
-    static PlayerTown? Base(World world, Vector2 near) =>
-        world.Buildings.Towns.Where(t => world.Buildings.All.Any(b => b.Town == t.Number && b.Complete))
+    PlayerTown? Base(World world, Vector2 near) => Base(world, near, _clan);
+    static PlayerTown? Base(World world, Vector2 near, int clan) =>
+        world.Buildings.Towns.Where(t => (clan < 0 || t.Owner == clan) && world.Buildings.All.Any(b => b.Town == t.Number && b.Complete))
             .MinBy(t => Vector2.DistanceSquared(near, new Vector2(t.Position.X, t.Position.Z)));
 
     /// <summary>How far the base stretches to a side, walls included.</summary>
@@ -318,15 +381,21 @@ public sealed class FightSystem(PopulationSystem population, PopulationData data
         return null;
     }
 
+    /// <summary>On a clans server, a base of somebody else that a fight out here would spill over.</summary>
+    string? NearBase(World world, Vector2 at) => _clan < 0 ? null :
+        world.Buildings.Towns.Where(t => t.Owner != _clan && !t.Twin && Vector2.DistanceSquared(at, new Vector2(t.Position.X, t.Position.Z)) < 3000f * 3000f)
+            .FirstOrDefault(t => world.Buildings.All.Any(b => b.Town == t.Number && b.Complete))?.Name;
+
     // ---- the fight
 
     List<Platoon> Mine(World world) => [.. world.Platoons.All.Where(p => p.ModTags.TryGetValue(Mod.Name, out _))];
 
-    static List<CharacterId> Ours(World world)
+    /// <summary>The living people of whoever the fight belongs to.</summary>
+    List<CharacterId> Ours(World world)
     {
         var t = world.Characters; var l = new List<CharacterId>();
         for (int i = 0; i < t.Next.Length; i++)
-            if (t.Next[i].Alive && t.Cold(i) is { IsPlayer: true, Medical.Dead: false }) l.Add(t.IdOf(i));
+            if (t.Next[i].Alive && t.Cold(i) is { IsPlayer: true, Medical.Dead: false } c && (_clan < 0 || c.Faction == _clan && !c.Departed)) l.Add(t.IdOf(i));
         return l;
     }
 
@@ -510,7 +579,8 @@ public sealed class FightSystem(PopulationSystem population, PopulationData data
             // Some come round angry and go for whoever is near, though they have nothing against you.
             bool fighting = world.Characters.Next[slot].Task == (byte)CharacterTask.Attack;
             var state = combat.StateOf(id);
-            bool yours = fighting && !_s.WithYou && world.Characters.TryResolveNext(new CharacterId(state.TargetSlot, state.TargetGeneration), out int foe) && world.Characters.Cold(foe) is { IsPlayer: true };
+            bool yours = fighting && world.Characters.TryResolveNext(new CharacterId(state.TargetSlot, state.TargetGeneration), out int foe) && world.Characters.Cold(foe) is { IsPlayer: true } who
+                && (!_s.WithYou || _clan >= 0 && who.Faction != _clan);
             if (!yours && (fighting || Vector2.Distance(new(at.X, at.Z), new(spot.X, spot.Z)) < 150)) continue;
             if (world.Tick - _marches.GetValueOrDefault(id, -9999) <= 90) continue;
             walks[id] = spot; _marches[id] = world.Tick;
@@ -531,6 +601,8 @@ public sealed class FightSystem(PopulationSystem population, PopulationData data
             if (f is not { Kind: FixtureKind.Door, IsGate: true }) continue;
             var to = new Vector2(f.Position.X - at.X, f.Position.Z - at.Z);
             if (to.Length() is not (> 1 and < 3000)) continue;
+            // Next to another clan's base only your own gate counts.
+            if (_clan >= 0 && world.Buildings.Towns.Where(t => !t.Twin).MinBy(t => Vector3.DistanceSquared(t.Position, f.Position)) is { } town && town.Owner != _clan) continue;
             float fits = Vector2.Dot(Vector2.Normalize(to), new Vector2(dx, dz));
             if (fits > best) (best, gate) = (fits, f);
         }
@@ -629,7 +701,7 @@ public sealed class FightSystem(PopulationSystem population, PopulationData data
         if (left > 0 && ++_cleanTries < 60) { _s.Note = "Taking the last of them away..."; return false; }
         if (left > 0) { _s.Note = $"{left} squads can't be taken away right now. Try again in a moment."; _s.Phase = "Over"; return false; }
 
-        _s = new State { Number = _s.Number, Note = taken == 0 ? "Cleaned up." : $"Cleaned up, with {taken} looted {(taken == 1 ? "thing" : "things")}." }; Forget();
+        _s = new State { Number = _s.Number, Clan = _s.Clan, Note = taken == 0 ? "Cleaned up." : $"Cleaned up, with {taken} looted {(taken == 1 ? "thing" : "things")}." }; Forget();
         return true;
     }
 
@@ -647,13 +719,29 @@ public sealed class FightSystem(PopulationSystem population, PopulationData data
             else (_s.Up, _s.OurUp) = (up, ourUp);
             ourUp = Math.Min(ourUp, _s.OurTotal - _s.OurDead);
         }
-        var ours = Ours(world);
-        var home = ours.Count > 0 ? Base(world, Place(world, ours[0])) : null;
+        bool clans = Press.Clans(world);
+        PlayerTown? home = null;
+        if (!clans) { var ours = Ours(world); home = ours.Count > 0 ? Base(world, Place(world, ours[0])) : null; }
         var top = _s.Killers.Select(k => new Killer(k.Key.TrimStart('*'), k.Key.StartsWith('*'), k.Value.Length > 2 && k.Value[2] == 1, k.Value[0], k.Value[1], _names.FirstOrDefault(n => n.Value == k.Key, new(CharacterId.None, "")).Key))
             .OrderByDescending(k => k.Downed + k.Killed).ThenByDescending(k => k.Killed).ThenBy(k => k.Name, StringComparer.Ordinal).Take(8).ToList();
         _view = new FightView(_s.Phase, _s.Title, _s.Where, _s.Total, Math.Min(up, _s.Total - _s.Dead), _s.Dead, _s.OurTotal, ourUp, _s.OurDead, _s.Winner, _s.Ticks / 30.0, _s.Note, top,
             desk.Find(_s.Army) is not null, home?.Name, _s.NameA, _s.NameB, _field,
-            _run is null ? null : new GauntletView(_queue, _run.Round, _run.Won, _run.Lost, _run.Skipped, _run.AtBase, _run.Side, _run.Seconds), _s.IsRound && _run is not null)
-        { Host = FightView.Here, A = desk.Find(_s.Army), B = _s.Army2 == "" ? null : desk.Find(_s.Army2), By = _s.By, Fresh = _field && _s.Number == 0 && !world.Player.InCreation, Closed = !Press.Allowed(world) };
+            clans || _run is null ? null : View(_run, _queue), _s.IsRound && _run is not null)
+        { Host = FightView.Here, A = desk.Find(_s.Army), B = _s.Army2 == "" ? null : desk.Find(_s.Army2), By = _s.By, Fresh = _field && _s.Number == 0 && !world.Player.InCreation && !clans, Closed = !Press.Allowed(world, settings),
+            Clans = clans, OnlyBase = _where == Rules.Clans.OwnBase, Most = clans ? _most : 0, Clan = _clan, Sides = clans ? Sides(world) : [] };
+    }
+
+    /// <summary>What each clan with somebody there has of its own.</summary>
+    List<Side> Sides(World world)
+    {
+        var there = world.Players.Factions.Where(f => f is { Exists: true, Dissolved: false } && world.Players.PresentSeatsOf(f) > 0).ToList();
+        if (there.Count == 0) return [];
+        var built = world.Buildings.All.Where(b => b.Complete).Select(b => b.Town).ToHashSet();
+        var homes = world.Buildings.Towns.Where(t => built.Contains(t.Number)).GroupBy(t => t.Owner).ToDictionary(g => g.Key, g => g.ToList());
+        var someone = new Dictionary<int, Vector3>(); var t = world.Characters;
+        for (int i = 0; i < t.Next.Length; i++) if (t.Next[i].Alive && t.Cold(i) is { IsPlayer: true, Medical.Dead: false, Departed: false } c) someone.TryAdd(c.Faction, t.Next[i].Position);
+        return [.. there.Select(f => new Side(f.Index,
+            homes.TryGetValue(f.Index, out var own) && someone.TryGetValue(f.Index, out var at) ? own.MinBy(h => Vector3.DistanceSquared(at, h.Position))!.Name : null,
+            _runs.TryGetValue(IdOf(f.Index), out var run) ? View(run.Run, run.Queue) : null))];
     }
 }

@@ -66,4 +66,26 @@ public sealed class RulesTests
         Check("the frame rate of a fight, less the pauses", said is not null && said.Contains("A, 60 people, 6 s: 42 on average, 25 in the slowest second, longest frame 40 ms, 100 before the fight, speed up to 2x"));
         Check("it is said once", fps.Frame(false, "", 0, false, 1, .01) is null);
     }
+
+    [Fact]
+    public void The_owner_of_a_clans_server_decides()
+    {
+        Check("off is off", Rules.Refusal(Rules.Clans.Off, true, false) is not null);
+        Check("a raid on your own base", Rules.Refusal(Rules.Clans.OwnBase, true, false) is null);
+        Check("no raid on your squad", Rules.Refusal(Rules.Clans.OwnBase, false, false) is not null);
+        Check("no two armies", Rules.Refusal(Rules.Clans.OwnBase, true, true) is not null);
+        Check("everything", Rules.Refusal(Rules.Clans.Everything, false, true) is null);
+        Check("own base until the owner says otherwise", new Settings().Where == Rules.Clans.OwnBase && new Settings().ClansMost == 200);
+    }
+
+    [Fact]
+    public void Each_clan_sees_its_own()
+    {
+        var run = new GauntletView([], 0, 0, 0, 0, true, 0, 0);
+        var all = FightView.None with { Clans = true, Phase = "Over", Clan = 7, Note = "for seven", IsRound = true, Sides = [new(7, "Seven's Home", run), new(8, null, null)] };
+        Check("the one who fights", all.As(7) is { Taken: false, Base: "Seven's Home", Gauntlet: not null, Note: "for seven", IsRound: true });
+        Check("another one", all.As(8) is { Taken: true, Base: null, Gauntlet: null, Note: "", IsRound: false });
+        Check("no fight, nothing taken", (all with { Phase = "" }).As(8) is { Taken: false });
+        Check("co-op is as it was", (FightView.None with { Phase = "Over", Base = "Home", Note = "hi" }).As(3) is { Taken: false, Base: "Home", Note: "hi" });
+    }
 }
