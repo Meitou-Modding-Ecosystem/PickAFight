@@ -45,7 +45,7 @@ Built with Meitou 0.58.0's own hooks for mods (`RegisterCommand`, `RegisterSnaps
 |---|---|
 | Relations | Own factions |
 | Bounties, bystanders | Refuse to start near towns, except the player's own base |
-| Bodies and dropped loot | Clean up removes both. What the player picked up stays theirs |
+| Bodies and dropped loot | Clean up removes both, and takes looted gear back from people, bags, storage and the ground. Rematch and the next Gauntlet round do too. Your own things in a looted backpack stay. Sold gear, eaten food and a fitted robotic limb are not taken back. What the army stole is laid on the ground |
 | Saving mid-fight | Save the fight's state and give the orders again after a load |
 | Mod removed mid-fight | Clean up first, with a clear warning |
 | Named leaders | Doubles only, never the real ones |

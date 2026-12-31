@@ -175,7 +175,17 @@ Built against the pinned engine, on the bench, by a script, Meitou 0.60.0, 2026-
 - With The Wasteland Remembers: no titles, no rivals.
 - `tools/refcheck.sh`: nothing missing on 0.58.0 and 0.60.0.
 
+## 0.2.2: looted gear goes back
+On the bench, by a script, Meitou 0.60.0, 2026-12-31. A script put a boss army's marked gear everywhere it can go, with the squad's own things beside it, then pressed Clean up.
+- **Gone:** a worn weapon and armour, a worn backpack, things in bags, on the mouse, on the ground, in a town chest, in four storage buildings, with a passer-by, and on two dead squad members.
+- **Kept:** the squad's own trousers, backpack and food, also the food inside the looted backpack and the storage building. A fitted robotic arm stays. A hat that an army fighter had stolen lies on the ground (0.2.1 took it away with the thief).
+- **Nothing else touched:** of 431 to 447 things in the world without the mark, none were gone after the clean-up (three runs).
+- **The same** after a save and load, and with Rematch. A fight saved halfway in the first 0.2.1 build goes on and cleans up.
+- `tools/refcheck.sh`: nothing missing on 0.58.0 and 0.60.0.
+- A joined fight and its rematch, and three-player co-op with a server restart: as before.
+
 ## Not tested
+- Looted gear taken back between two Gauntlet rounds (the same clean-up step runs there)
 - Co-op over the internet, a game hosted from the title screen, more than three players
 - The Gauntlet played from the first round to the last. The order comes from raids fighting each other, not a player's squad
 - A watched fight that spills over the squad: only seen with the squad 700 units to the side
