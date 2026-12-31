@@ -55,11 +55,14 @@ sealed class Panel(Desk desk, Faces faces, int[] armies) : Kit, IUiExtension
     int _with;
     int _world = -1, _frames;
     bool _openNow;
+    /// <summary>The classic interface shows its panel of your base, where the button would be.</summary>
+    bool _town;
 
     /// <summary>What this machine's player sees, each frame. In a co-op game the fight comes from the server.</summary>
     void Look(ModFrame f)
     {
         int me = f.Snapshot.Viewer.Faction;
+        _town = f.IsOpen("town");
         desk.View = (f.Snapshot.Extra<FightView>() ?? FightView.None).As(me);
         if (_speed.Frame(desk.View.Phase is "Arriving" or "Fighting", desk.View.Title, desk.View.Total + desk.View.OurTotal, f.Paused, f.Speed, f.Seconds) is { } line) Mod.Log(line);
         (desk.Lead, desk.Look) = (f.Selected.Count > 0 ? f.Selected[0] : CharacterId.None, f.CameraTarget);
@@ -87,17 +90,29 @@ sealed class Panel(Desk desk, Faces faces, int[] armies) : Kit, IUiExtension
         _drag = r.RegisterAction("drag", c => { if (c.Kind != UiEventKind.Drag) return; if (_small) _movedSmall += c.Delta; else _moved += c.Delta; });
         r.Contribute(UiSlots.Overlay, Build);
         r.AddScreenControls("hud", "BuildButton", UiAnchorPlacement.Above, HudButton);
+        r.AddScreenControls("town", "TownPanel", UiAnchorPlacement.Left, TownButton);
     }
 
     /// <summary>The classic interface's button, one place up from the build button, as other mods take the first.</summary>
     UiNode? HudButton(UiScreenContext c)
     {
         var a = c.Anchor;
+        return _town || a.Y - 3 * a.Height < 0 ? null : FightButton(c, "hud", new(a.Width, a.Height * .6f, 0, -a.Height * 1.75f));
+    }
+
+    /// <summary>While you look at your base the game's panel of it covers that place, so the button stands beside the panel, at its foot.</summary>
+    UiNode? TownButton(UiScreenContext c)
+    {
+        float w = c.Anchor.Width * .235f, h = c.Anchor.Height * .145f;
+        return FightButton(c, "town", new(w, h, c.Anchor.Width - w - 4, c.Anchor.Height - h));
+    }
+
+    UiNode FightButton(UiScreenContext c, string key, UiPlacement place)
+    {
         float s = Math.Clamp(c.Frame.Viewport.Height / 1080f, .6f, 2.5f);
-        if (a.Y - 3 * a.Height < 0) return null;
-        return new UiNode(_r.Key("hud"), UiNodeKind.Button)
+        return new UiNode(_r.Key(key), UiNodeKind.Button)
         {
-            Placement = new(a.Width, a.Height * .6f, 0, -a.Height * 1.75f), Style = Style(new UiStyle { Text = s_open ? Gold : Ink, TextScale = .85f * s, TextAlign = "Center VCenter", Skin = "Kenshi_Button1Skin" }),
+            Placement = place, Style = Style(new UiStyle { Text = s_open ? Gold : Ink, TextScale = .85f * s, TextAlign = "Center VCenter", Skin = "Kenshi_Button1Skin" }),
             Text = "FIGHT", Action = _click, Argument = "toggle", Tooltip = "Pick a Fight (Ctrl+F)",
         };
     }

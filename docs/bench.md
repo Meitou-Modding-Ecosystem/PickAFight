@@ -195,7 +195,7 @@ On the bench, by a script, Meitou 0.60.0, 2026-12-31. A server with `--player-mo
 - A clan that left during its fight: cleaned up after 189 seconds, and the next clan could start.
 - The setting changed by an admin in the game's settings while the server ran: everyone had it at once.
 - `tools/refcheck.sh`: nothing missing on 0.58.0 and 0.60.0.
-- In the Faithful interface the game's own base panel covers the FIGHT button while you look at your base. Ctrl+F is the other way in (the key itself was not pressed here).
+- In the Faithful interface the game's own panel of your base covered the FIGHT button while you look at your base, in every version before. It stands beside that panel now, and goes back to its place when the panel closes (1280x720 and 1920x1080, interface scale 100%).
 - Three-player co-op with a server restart: as before.
 
 ## Not tested

@@ -21,7 +21,7 @@ Get it on the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetail
 - **Co-op:** on a Meitou co-op server any player can call a fight, and everyone fights it as one side and sees the same results. Everyone needs the same version of the mod.
 - **Clans servers:** a clan can call a raid on its own base. The army is after that clan only and leaves the others alone. One fight at a time on the whole server, and each clan has its own Gauntlet. The server's owner decides what is allowed, see below.
 
-Open it with the FIGHT button (under WIKI in the Meitou interface, above the build button in the Faithful one) or Ctrl+F.
+Open it with the FIGHT button (under WIKI in the Meitou interface, above the build button in the Faithful one, or beside the panel of your base while that shows) or Ctrl+F.
 
 - **Bosses** are a board of wanted posters. Pick one and the fight card opens: you against them, who shows up, and the boss's stats.
 - **Raids and fighters** are lists, with the same details beside them.
