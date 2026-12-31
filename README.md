@@ -1,57 +1,57 @@
-# Meitou mod template
+# Pick a Fight
 
-Template for a [MeitouClient](https://github.com/Meitou-Modding-Ecosystem/MeitouClient) code mod repo in the Meitou-Modding-Ecosystem
-org. GPL-3.0-or-later.
+A [Meitou](https://github.com/VlcekM/MeitouClient) mod for Kenshi. Call a raid on your base or your squad, or set two armies on each other, when and where you want it.
 
-- Build and run locally with Visual Studio, VS Code or the terminal (this repo's engine or the installed launcher, deployed to the game): [docs/play.md](docs/play.md).
-- Setting up the repos on your machine: [docs/local-development.md](docs/local-development.md).
-- Instructing agents on a change that spans repos: [docs/agents-across-repos.md](docs/agents-across-repos.md).
-- Agent rules for the engine pin, versions, CI and releases: [CLAUDE.md](CLAUDE.md) (same as `AGENTS.md`); step-by-step procedures:
-  `.claude/skills/meitou-engine-release`.
-- Checking a built mod against the newest Meitou release (CI does it on every PR): [docs/refcheck.md](docs/refcheck.md).
-- Publishing the mod to the Steam Workshop for the first time, then on every release: [docs/steam-workshop.md](docs/steam-workshop.md).
-- Publishing each release to Nexus Mods too (optional, with the author's own key; Actions, "Check Nexus setup" checks it):
-  [GutenStructure docs/nexus-mods.md](https://github.com/TheIvoryDisaster/GutenStructure/blob/beta/docs/nexus-mods.md).
-- Turning `.glb` models (Meshy, Hi3D, Blender) into buildable structures, no FCS needed: [docs/structures.md](docs/structures.md);
-  getting a generated model's polycount, size and textures right first: [docs/model-prep.md](docs/model-prep.md).
+**Beta.** One person has play tested it, alone, up to 1,862 people in one fight. The rest is from the bench, by a script.
 
-## Use this template
+## What works now
+- **Raid my base** and **Raid my squad:** pick one of 62 raids, a boss or one of 452 kinds of fighter, up to 2,000 people, and the side they come from. The list is read from your own game when it loads, other mods included.
+- **Two armies:** pick both sides, up to 2,000 people each. Over 1,000 on a side it warns you and asks twice. Watch from beside the field, or fight beside either one.
+- **Battlefield:** two game starts at Skinner's Crawl, apart from your real saves. *Battlefield: Watch* is you alone, *Battlefield: Join In* is ten veterans. Raids bring their named leaders there, as doubles that come back for every fight.
+- **Bosses:** 63 of them, each with the people who guard them at home: Tinfist and his Anti-Slavers, the Bugmaster and his spiders, Cat-Lon and 120 Stormthralls. They come as doubles, so the real ones stay alive at home.
+- **Gauntlet:** every raid and every boss in turn, or only one of the two, easiest first, against your squad or your base. You start each round yourself. Lose, and the same fight comes again. Fights are rated from your own game's data: skills, weapons or martial arts, armor, health and numbers.
+- They break shut and locked gates. Your turrets shoot them.
+- Results: standing, down, dead, the winner and the top fighters. Then Rematch or Clean up.
+- Real relations don't change: they fight for an army of the mod's own.
+- With The Wasteland Remembers: a boss's double gives no title, and nobody in the armies becomes a rival.
+- Outrun them and the fight ends with "You got away". If they can't get to you, it ends with "They lost your trail". If nobody can walk to you where you stand, it says so and starts nothing.
+- A fight can be saved and loaded halfway, also on a server.
+- **Co-op:** on a Meitou co-op server any player can call a fight, and everyone fights it as one side and sees the same results. Everyone needs the same version of the mod. It takes no fights on clans servers.
 
-1. Create the repo from this template on GitHub (Use this template > Create a new repository), then clone it with
-   `git clone --recurse-submodules <your repo URL>`.
-2. Rename `ExampleMod` to your mod's name: the folders `ExampleMod` and `ExampleMod.Tests`, the files inside them named `ExampleMod*`, the
-   `AssemblyName`/`RootNamespace` in both `.csproj` files, the namespaces, and the paths in `MeitouMod.slnx` (rename that file too).
-3. In `meitou.json` set `id` (`<author-or-mod>.<name>`), `assemblies` and `entry`; keep the version only there.
-   Ask for a number block if the mod will claim task types or dialogue codes, and fill in `## Numbers` below.
-   In `.github/workflows/release.yml` set the tag prefix, and `mod-folder` and `slug` in both the `release` and `nexus` jobs
-   (`<mod-name>`, as in the tag `<mod-name>-v<version>`).
-   Replace the line in `<Mod>/changes.json`: the What's new window players see after an update
-   ([what's new](https://github.com/TheIvoryDisaster/GutenStructure/blob/beta/docs/whats-new.md)). Each version bump that changes what players
-   get adds an entry at its top.
-   Translate each text a player sees in `<Mod>/Locale/<code>.json`, one per language
-   ([translations](https://github.com/TheIvoryDisaster/GutenStructure/blob/beta/docs/translations.md); skill `.agents/skills/translate-meitou-mod`).
-   Replace `docs/workshop/description.txt` with the Steam Workshop description before the first release
-   ([docs/steam-workshop.md](docs/steam-workshop.md#this-mods-page)).
-4. Open the `.slnx` in Visual Studio and press F5 ([docs/play.md](docs/play.md)).
+Open it with the FIGHT button (under WIKI in the Meitou interface, above the build button in the Faithful one) or Ctrl+F.
+
+- **Bosses** are a board of wanted posters. Pick one and the fight card opens: you against them, who shows up, and the boss's stats.
+- **Raids and fighters** are lists, with the same details beside them.
+- **One to five swords** say how hard a fight is among all the raids and bosses. They don't look at your squad.
+- **While you fight** the window is a small scoreboard. "Who does what" opens the big one.
+
+After each fight `log.txt` gets a line that starts with `PickAFight: fps:`, with the number of people, the average frame rate, the slowest second and the frame rate before the fight. It doesn't count the time the game is paused.
+
+The faces, the paintings and the fonts are the game's own, read from your install. Some bosses have one fixed face (Phoenix, Tengu, Esata). The game rolls the rest when they are made, so their poster can differ from the one who shows up. During the fight and in the results you see the real ones.
+
+If you join somebody's server, the board shows crossed swords where the faces go. Meitou (0.60) can't draw those faces for joined players. The host and single player see them all, and in a fight you see the faces of whoever is there.
+
+## Build
+`dotnet build` in the repo's folder, after `git submodule update --init --recursive`. To build it, put it in the game and start: [docs/play.md](docs/play.md).
+
+## Docs
+- [Design](docs/design.md): the modes, co-op and save safety
+- [Bench findings](docs/bench.md): what was tried, what worked, what wasn't tested
+- [Raids](docs/raids.md): the vanilla raids
+- [Gauntlet order](docs/gauntlet.md): all 125 fights, easiest first
+- [Publishing](docs/steam-workshop.md) and the [Workshop page's text](docs/workshop/description.txt)
+- [Agent rules](CLAUDE.md) for the engine pin, versions, CI and releases
 
 ## Numbers
 
-Task types (`AddGoalType`, `AddJobType`) and dialogue codes (`AddDialogueCondition`, `AddDialogueEffect`) are shared by every loaded mod, and the
-game refuses a mod that claims one already taken. Each mod claims numbers only inside its own block of 100
-([mod number blocks](https://github.com/TheIvoryDisaster/GutenStructure/blob/beta/docs/numbers.md)) and lists them here; `NumbersTests` checks
-the list against the block. Replace this paragraph with the mod's block line, e.g. `Block 4400-4499`, and a table:
-
-| Number | Pool | Use |
-| --- | --- | --- |
+The mod claims no task types or dialogue codes.
 
 ## Layout
 
 - `engine/`: MeitouClient as a git submodule, pinned to the engine commit the mod builds against. `git pull` does not move it: after
   every pull run `powershell -ExecutionPolicy Bypass -File tools\Update-Local.ps1 -Clean -Build`
   ([keep clones current](docs/local-development.md#keep-clones-current)).
-- `<Mod>/`: the mod's project, `meitou.json`, `changes.json` (the What's new list, newest first) and `Locale/` (its texts in each language). `<Mod>.Tests/`: its tests (synthetic worlds, no game install needed).
-  `<Mod>.Data/` (optional): a generator that writes `<Mod>.mod` from the installed game. `<Mod>/Structures/` (optional): `.glb` models
-  imported as buildable structures on deploy ([docs/structures.md](docs/structures.md)).
+- `PickAFight/`: the mod's project and `meitou.json`. `PickAFight.Tests/`: its tests (no game install needed).
 - `meitou.lock.json`: the framework releases the mods build against
   ([framework lock](https://github.com/TheIvoryDisaster/GutenStructure/blob/beta/docs/framework-lock.md)); the Framework update workflow moves it
   to new releases and merges when CI passes ([framework update](https://github.com/TheIvoryDisaster/GutenStructure/blob/beta/docs/framework-update.md)).
@@ -76,3 +76,8 @@ tag exists; `tools\Tag-Release.ps1` is the manual fallback.
 - A new repo gets only `beta` from the template; its first push runs `.github/workflows/branches.yml`, which creates `main` and `release`
   from `beta` (without publishing anything). Run it by hand (Actions > Permanent branches) if a branch is ever missing.
 - New-repository branch protections and permanent beta/main/release reviews: [docs/branch-policy.md](docs/branch-policy.md). Templates copy source; GutenStructure applies settings through reconciliation.
+
+## Credits
+The raid idea (call any raid on yourself, and one character against every raid) is AdNoctem's. Made largely with Claude Code.
+
+GPL-3.0-or-later, see [LICENSE](LICENSE).

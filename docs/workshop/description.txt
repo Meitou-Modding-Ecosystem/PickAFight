@@ -1,11 +1,69 @@
-[h1]Example Mod[/h1]
+[h1]Pick a Fight[/h1]
+[i]Call a raid on your base or your squad, or set two armies on each other. When you want, where you want.[/i]
 
-What the mod does, in a sentence or two. Replace this text before the first release (docs/steam-workshop.md, This mod's page).
+[b]This is a beta and it needs MeitouClient.[/b] It does nothing in vanilla Kenshi.
 
-[h2]Features[/h2]
+Open it with the [b]FIGHT[/b] button or [b]Ctrl+F[/b].
+
+[h2]Ways to fight[/h2]
 [list]
-[*]One line for each thing a player gets.
+[*][b]Raid my base:[/b] an army comes for your outpost. They break through shut and locked gates, and your turrets shoot back.
+[*][b]Raid my squad:[/b] the same, wherever you're standing.
+[*][b]Two armies:[/b] pick both sides. Watch, or fight beside either one.
+[*][b]Gauntlet:[/b] every raid and every boss in turn, easiest first. You start each round when you're ready. If you lose, you face the same fight again.
 [/list]
 
-[h2]Install[/h2]
-Subscribe, then enable the mod in the MeitouClient launcher.
+[h2]Who you can fight[/h2]
+[list]
+[*][b]63 bosses[/b] on a board of wanted posters, each with the people who guard them at home. Tinfist brings his Anti-Slavers, and the Bugmaster brings his spiders.
+[*][b]62 raids[/b] from the base game.
+[*][b]452 kinds of fighter.[/b]
+[*]Those are the vanilla numbers. The lists are read from your own game, so fighters from your other mods can show up too.
+[*][b]One to five swords[/b] show how hard each fight is.
+[/list]
+
+[h2]Safe for a long save[/h2]
+[list]
+[*]Bosses come as doubles. The real ones stay alive at home.
+[*]Your faction relations don't change.
+[*]Clean up takes the whole army away again.
+[*]With [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3839368189]The Wasteland Remembers[/url], killing a double earns no boss title, and nobody in the armies comes back as a rival.
+[*]Your own people are real. They can lose limbs and they can die, so save first.
+[/list]
+
+[h2]The battlefield[/h2]
+Two new game starts keep all of this apart from your real saves. [b]Battlefield: Watch[/b] is you alone with a good view. [b]Battlefield: Join In[/b] gives you ten veterans.
+
+[h2]Co-op[/h2]
+On a Meitou co-op server, any player can call a fight and everyone fights it on the same side. Everyone needs the same version of the mod. It doesn't work on clans servers.
+
+[h2]How big can it get?[/h2]
+Up to 2,000 people on each side. Over 1,000 a side is for very strong PCs, so the mod warns you and asks twice.
+
+Tested on a mid-range PC, Medium preset, 1080p:
+[list]
+[*]200 people: 143 fps on average
+[*]400 people: 127 fps
+[*]800 people: 89 fps
+[*]1,862 people: about 40 fps
+[/list]
+Holding Alt in a huge fight hurts, because it names every severed limb on the ground.
+
+[h2]What's been tested[/h2]
+I've play tested an earlier build on my own. Since then it has run on a test bench, by a script: every boss and every raid, saving and loading in the middle of a fight, and three-player co-op with a server restart.
+
+Not tested yet: co-op over the internet, and more than three players.
+
+[h2]Help[/h2]
+[list]
+[*][b]Taking the mod out:[/b] press Clean up first, then save.
+[*][b]Placeholder pictures instead of faces when you join a server:[/b] Meitou can't draw those faces for joined players yet. You'll see the real ones once the fight starts.
+[*][b]Script mod not loaded (built for Meitou ...) after an update:[/b] Steam has kept the old download. Unsubscribe, delete [i]steamapps/workshop/content/233860/WORKSHOP_ID[/i], then subscribe again.
+[*][b]Found a bug?[/b] Tell me who you were fighting, how many and where, and send me your [i]log.txt[/i].
+[/list]
+
+[h2]Credits[/h2]
+AdNoctem had the raid idea: call any raid on yourself, and one character against every raid.
+
+[h2]Made with generative AI[/h2]
+Made largely with Claude Code.

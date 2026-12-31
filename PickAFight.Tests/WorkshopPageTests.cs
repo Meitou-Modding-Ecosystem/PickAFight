@@ -1,4 +1,4 @@
-namespace ExampleMod.Tests;
+namespace PickAFight.Tests;
 
 /// <summary>
 /// The Steam Workshop description in <c>docs/workshop/description.txt</c>, which Workshop Watcher uploads with each release (docs/steam-workshop.md

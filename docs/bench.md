@@ -1,0 +1,188 @@
+# Bench findings
+
+On the bench, by a script, on Meitou 0.58.0 (code-mod API 11), from 2026-12-29. The frame rates and the bugs under "Fixed after that play test" are from a play test, and the beta checks ran on Meitou 0.60.0.
+
+## Worked
+- **Right here:** `PopulationSystem.SpawnPlatoon` with home site 0 placed 5 squads (105 paladins) 1000 to 1255 units off (10 units = 1 m). All loaded within 5 s, walked over on an `AttackOrder` and knocked the player out.
+- **Size:** 989 people spawned in one go, 18 to 26 ticks/s with another game running (30 is full speed). No exceptions.
+- **Mid-fight save:** both sides' squads and `Platoon.ModTags` came back. They fought on after a new order.
+- **Own factions:** 0 relation changes in two runs.
+- **Raid squads:** all 41 squad types behind the raids fought without a base.
+- **Clean up:** `DespawnPlatoon` took 14 bodies to 0.
+
+## Traps
+- `SpawnPlatoon` returns -1 when none of its tried spots is walkable. From reading the code, an identical retry tries the same spots, so change the ring. 300 to 450 was refused on rough ground, 500 to 900 worked.
+- A squad template's own faction wins over the one passed to `SpawnPlatoon`. `DefectSquad(world, squadId, faction)` switches it once loaded. It can return false at first: try again each tick.
+- Our factions carry `not real` = 1, which makes `FactionRelations` ignore events for them. Default relation -100, both `run away ratio` fields 0.
+- `DespawnPlatoon` refuses squads still loading: try again.
+- Clean up left about 40 loose items.
+- Most losers are knocked out, not killed, and some get up again.
+- Bystanders got hurt.
+- With vanilla factions, Shek and Western Hive went from 0 to -0.76 and -1.45 with each other in about 30 s. Holy Nation went from 0 to -0.41 with the player in about 22 s.
+- A mid-fight save loaded without the mod kept all 245 fighters.
+- From reading the code only: loose items are capped (1024 by default) and the oldest dropped go first, so a huge fight could push out things the player dropped.
+- Some templates depend on world state (Black Dragon Squad needs Dimak alive), so they may come up empty.
+
+## Battlefield
+| Place | x, z | Height range over 3456 units | Nearest town |
+|---|---|---|---|
+| Skinner's Crawl (pick) | -12096, 4608 | 80 | 10,611 units |
+| The Rift (backup) | 38592, -11520 | 42 | 9,142 units |
+| BoneYard | 1152, 47808 | 50 | 16,421 units, wanderers about |
+
+## The mod itself (Meitou 0.58.0, on the bench, by a script)
+| Check | Result |
+|---|---|
+| 40 Holy Nation raiders, walled base, gate shut | Gate open within about 15 s, they fought inside, the squad won |
+| The same, gate locked | Gate broken after about 90 s of bashing, then all went in |
+| 4 powered turrets with gunners | A gunner knocked raiders out while the gate was still locked |
+| 200 cannibals against 10 in the open | 170 down and 8 dead when stopped |
+| 1,000 paladins against 10 | 30 ticks/s, full speed, with no picture drawn |
+| Saved halfway, loaded | The fight went on |
+| Saved halfway, loaded without the mod | No errors, the raiders were gone, the squad was as it was |
+| Rematch, Clean up | No raider, body, dropped item or cut-off limb left |
+| No base, too near a town | Refused, with the reason in the window |
+| 30 paladins against 6 beak things, squad watching | Paladins won in 64 s, the squad was left alone |
+| 500 paladins against 500 cannibals | 30 ticks/s, full speed, with no picture drawn |
+| 1,000 against 1,000 | 23 to 30 ticks/s, with no picture drawn |
+| Squad beside army 2 | The squad and army 2 fought the same enemy, on one side of the count |
+| Army fight saved halfway, loaded | It went on to a winner. Without the mod: no errors, both armies gone |
+| A raid on the squad after a watched fight | They attacked as before |
+| Both battlefield starts | In the New Game menu. They begin at Skinner's Crawl, and the window opens after character creation (seen for Watch, with real clicks) |
+| Wrath Of God against Mighty Canhead on the battlefield | Seta, Valtena and Canhead fought, and were back for the rematch, also after a load |
+| The same raids in a normal game | No named leader came |
+| A finished fight saved and loaded | The counts are right from the first moment |
+| Gauntlet, ten veterans | Won rounds 1 to 4 in turn. Saved halfway through a round and loaded: it went on to a win and round 5 |
+| Gauntlet, losing | The same raid came again. With everyone down the next round waits until someone stands |
+| Gauntlet at a base | Round 1 won, round 2 up next |
+| Restart halfway through a round | It still counted, and the win went to round 3 |
+| End of the Gauntlet (by skipping) | The end screen shows the score and the time |
+| Tinfist and 14 of his people against ten veterans | They won with one down. Saved halfway and loaded: the fight went on |
+| Gauntlet with only bosses | 63 rounds, begins with Mani at Scout Post |
+| Co-op server, two players | One calls a raid: 20 against 20, both see the same numbers. The other cleans up and starts the Gauntlet |
+| Two players 9,400 units apart | The raid goes to the one who called it, and only their people count |
+| The caller leaves in the middle | The fight goes on. The other player can clean up |
+| Players still making their characters | No fight, and the window says why |
+| Clans server | No fight |
+
+The new window, clicked through by a script on a drawn 1920 by 1080 screen: the board, the card, two armies, the lists, the Gauntlet's first round to its results and on to the next, and a raid on a base with a rematch and a clean-up. A joined co-op player at 1280 by 720: picks a poster, starts the fight, and both players see the same numbers.
+
+What it took:
+- Faces of game records (`UiNode.Portrait`) stay empty for joined players in Meitou 0.58 and 0.60: joining sets `host.Population` to null, and `RecordPortraitLooks` takes its looks from there. `PortraitOf`, for people in the world, works.
+- Two armies leave everybody else alone: 5 wild bulls between them came to no harm, and 3 were knocked out with the old relations. Raiders that come for you leave only the animals alone.
+- After a watched or joined fight the winners stay on the field. Their goals, such as ransacking a town, are held at 0 (`IGoalDesireFilter`), and one who goes for a player's character is sent back.
+- Meitou lets squads that wander far off go by itself. A save made after the clean-up had none of them.
+- On a mid-range PC at 1080p: 50 people, 146 fps on average, 122 in the slowest second, with the limit at 150.
+- 21 of the 63 bosses name a body file, which fixes the face. The bench has none of those files, so its pictures of them are wrong. 40 have none and are rolled from the seed of each spawn.
+- A window's drag strip has to be drawn first. Drawn last, it lies over the buttons and takes their clicks.
+- Pass `SpawnPlatoon` the town nearest the fight as home. Squads drift to their home whenever they have nothing to do.
+- An attack order on someone far off is dropped after a moment. So they march to about 300 units away first and attack from within 600.
+- Only some eight of a squad work on a gate. The rest gave up and strolled off. So they gather outside the gate, eight try it, and the rest wait for a way in.
+- Our armies have `fundamental type` 8 (bandit). Bandits also break gates that are shut but not locked.
+- Walls alone are not a base to the game. It takes one other building.
+- Turrets need power, or nobody mans them.
+- A cut-off limb is a new item, so it has to be marked where it falls.
+- What each army thinks of the player is set at the start of each fight: enemies, neutral when watching, allies when joining. Both armies are the mod's own, so no real relation changes.
+- One hive patrol squad holds King, a unique gorilla. Uniques are now left out of the squad copies, or a raid could take the world's only one.
+- The leaders are copies of their records with `unique` off, without talk or bounties.
+
+## How hard a raid is
+The Gauntlet goes by difficulty, not size. The rating is in `PickAFight/Danger.cs`: for every fighter, the damage it does with the game's own formulas (weapon or fists) and what it can take, then the numbers. Three constants were fitted to 220 fights between raids and between kinds of fighter.
+
+| The rating says | It had the winner |
+|---|---|
+| Less than 1.5 times as hard | 45 of 72 |
+| 1.5 to 2 times | 39 of 52 |
+| 2 to 3 times | 51 of 55 |
+| Over 3 times | 40 of 41 |
+| All | 175 of 220 (size alone: 78) |
+
+On fights kept out of the fitting it had 174 of 219. Most pairs were picked to be close.
+
+- Martial arts: 4 unarmed Anti-Slavers (martial arts 80) beat 40 Paladins and 8 Elite Hunters, and lost to 80 Paladins, 12 Elite Hunters and 16 Hundred Guardians. The rating needed no extra for fists.
+- Easiest: Bandit Demands (Dust Bandits, 10). Hardest: Jonin Assault (Anti-Slavers, 20).
+- The three Elite Hunters come late (round 50 of 62) but lost to some raids before them.
+- `pickafight order` and `pickafight rate` in the console give the numbers.
+
+Bosses, rated with the same three constants: 23 of 32 right, 8 of 10 when rated twice as hard or more. Tinfist won all six of his. In order with the raids: Tinfist 123rd to 124th of 125, Emperor Tengu with his garrison last, Cat-Lon 98th, the Bugmaster 74th to 78th. The Bugmaster lives alone in the data. On the bench 47 to 63 spiders were within 3,000 units of his throne, so he brings 57, the wild squads of Arach.
+
+## Frame rate, on a real PC
+A mid-range PC, 1920 by 1080, Medium preset, limit of 150, Meitou 0.60. Emperor Tengu against Tinfist, watched at 1x, from the log lines:
+
+| People | Average | Slowest second |
+|---|---|---|
+| 50 | 146 | 122 |
+| 100 | 147 | 137 |
+| 200 | 143 | 119 |
+| 400 | 127 | 83 |
+| 800 | 89 | 63 |
+| 1,862 | 40 and 43 | 8 and 22 |
+
+The second 1,862 run had damage numbers off, so they cost little. The 8 in the first was Alt held down, which names every limb on the ground. The 800 and 1,862 fights were stopped before the end. On the bench this mod's own work in a fight of 2,000 took about 7 ms each half second (`own work:` in the log).
+
+## Fixed after that play test
+- An army of small squads stopped at 400 squads, so Tinfist got 862 of 1,000. Now 1,000 come, in 461 squads.
+- Five Hungry bandits between two armies: untouched to the end of the fight. Before, the armies attacked bystanders.
+- Results come up by themselves, also when the small window was closed.
+- The Meitou interface draws only one display font (`Kenshi_BigText`, always centered), so big text uses that one there.
+
+## Beta checks
+On the bench, by a script, on Meitou 0.60.0, 2026-12-31.
+- **Everybody called:** all 63 bosses and all 62 raids, three times each, and every ninth of the 452 kinds of fighter. All came in full and cleaned up, no errors.
+- **Bosses at a base:** King Gorillo, Tinfist and Emperor Tengu with 73 people broke in and won.
+- **Rough ground:** fights at five spots away from the battlefield. On a mountaintop it says there is no way to you. Next to two towns it refused to start.
+- **Save and load:** the same fight goes on and ends. Without the mod, the squad is fine and no army is left.
+- **Co-op:** three players, a save in the middle of a fight, the server stopped and started again. The fight went on to its end, all three saw the same and one of them cleaned up.
+- **Button mashing:** 74 random presses, then a clean field and a new fight.
+- **Gauntlet:** 21 bosses and 29 raids won with a maxed squad, none lost. Not run to the last round.
+- **A long fight:** Emperor Tengu against Phoenix, 150 each, took 8 minutes. The last few paladins keep getting up again.
+
+Found and fixed:
+- Great White Gorillo at Mourn came up short in 24 of 40 calls. A squad can roll nobody. `SpawnPlatoon` rolls from the next platoon id, and a refusal doesn't use that id up, so the same squad rolls nobody again. Now `NextId()` is called after a refusal: 40 of 40 in full.
+- Run far enough and you counted as down, and the army won. Now it says "You got away".
+- An army that couldn't get to you was taken off the land by the game, and the fight never ended. Now it ends after a minute.
+- In the Gauntlet winners chase, and after 23 rounds the squad stood in the hills 6,500 units away. An army landed on ground with no way down, and the fight never ended. Now each squad needs a route to you (`Walkability.FindPath`), or it lands somewhere else. With no route from 40 spots nothing starts. Three minutes without a blow end a fight. Placing 2,000 people still takes under 0.1 s.
+- Gorillos and spiders had badly framed portraits in the results. They get the ones from their posters.
+
+## Long saves and The Wasteland Remembers
+On the bench, by a script, Meitou 0.60.0, 2026-12-31.
+- **630 deaths:** all 63 bosses called in with 10 people each and everyone killed, in three games. The game's list of real leaders was the same before and after, and no relation moved but the two armies' own. Nothing of the armies was left.
+- **The Wasteland Remembers (Workshop copy) with 0.2.0:** killing Phoenix's double gave Narko, Tengu's gave Emperor-Killer. A beaten double (High Inquisitor Seta) became a rival, which that mod keeps in the save.
+- **With 0.2.1:** none of it, same fights. The doubles have their own name in the data, " (double)", as that mod goes by the name of the record. On the field they go by the leader's name. Everyone in the armies is named to its public `LeaveAlone`.
+- Kills in these fights still count toward its other numbers, such as all kills.
+
+## 2,000 on a side
+Tengu against Tinfist, 2,000 each: all 4,000 came, in 1,125 squads. Without graphics the bench ran at 13 ticks a second, under half of normal speed. Clean up took a second.
+
+## Is the order right at the top?
+At their own sizes, watched. The Armour King (6 people, 123rd of 125):
+| Against | Result |
+|---|---|
+| Emperor Tengu, 73 | won, nobody down |
+| Holy Lord Phoenix, 88 | won twice |
+| Arc, 82 | won |
+| General Hat-12, 16 | won |
+| Tinfist, 15 | lost twice |
+| Esata, 35 | lost |
+| King Gorillo, 6 | lost |
+
+King Gorillo (115th) lost to Tinfist, Mukai and Esata.
+
+## This repo's build
+Built against the pinned engine, on the bench, by a script, Meitou 0.60.0, 2026-12-31. The code is 0.2.1 with private fields renamed.
+- A joined fight and its rematch, a fight saved halfway and loaded, and three-player co-op with a server restart: as before.
+- A fight saved halfway in the first 0.2.1 build goes on in this one.
+- With The Wasteland Remembers: no titles, no rivals.
+- `tools/refcheck.sh`: nothing missing on 0.58.0 and 0.60.0.
+
+## Not tested
+- Co-op over the internet, a game hosted from the title screen, more than three players
+- The Gauntlet played from the first round to the last. The order comes from raids fighting each other, not a player's squad
+- A watched fight that spills over the squad: only seen with the squad 700 units to the side
+- Real raids through `RequestCampaign`
+- A base with several gates, a base on a hill, walls with no gate
+- Bounties near towns (none seen away from them)
+- The real named leaders (the battlefield has doubles)
+- How long the battlefield squad's food lasts
+- `--battle-map -12096,4608`
+- A Raid Commander raid followed to its very end beside one of ours
