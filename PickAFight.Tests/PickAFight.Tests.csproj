@@ -6,11 +6,7 @@
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
-    <!-- The What's new window's shared tests (GutenStructure docs/whats-new.md). -->
-    <MeitouWhatsNewTests>true</MeitouWhatsNewTests>
-    <!-- The translations' shared tests (GutenStructure docs/translations.md). -->
-    <MeitouLocalisationTests>true</MeitouLocalisationTests>
-    <RootNamespace>ExampleMod.Tests</RootNamespace>
+    <RootNamespace>PickAFight.Tests</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>
@@ -25,7 +21,7 @@
 
   <ItemGroup>
     <ProjectReference Include="$(MeitouEngineDir)src/Meitou.Game/Meitou.Game.csproj" />
-    <ProjectReference Include="../ExampleMod/ExampleMod.csproj" />
+    <ProjectReference Include="../PickAFight/PickAFight.csproj" />
   </ItemGroup>
 
 </Project>

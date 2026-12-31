@@ -1,13 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The template's mod: rename the folder, this file, the assembly and the namespace to your mod's name (README "Use this template").
+    Pick a Fight: raids on call and armies against each other.
     Built against the game's assemblies, never copied: the game loads them.
   -->
 
   <PropertyGroup>
-    <AssemblyName>ExampleMod</AssemblyName>
-    <RootNamespace>ExampleMod</RootNamespace>
+    <AssemblyName>PickAFight</AssemblyName>
+    <RootNamespace>PickAFight</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>

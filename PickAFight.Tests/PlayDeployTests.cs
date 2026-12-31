@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace ExampleMod.Tests;
+namespace PickAFight.Tests;
 
 /// <summary>
 /// The Play project's deploy (docs/play.md) into a scratch mods folder: a file in a mod's deployed <c>items/</c> that the repo no longer has is moved
