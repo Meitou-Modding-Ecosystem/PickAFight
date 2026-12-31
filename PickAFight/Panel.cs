@@ -1,3 +1,4 @@
+using GutenStructure.WhatsNew;
 using System.Numerics;
 using Meitou.Data.Ui;
 using Meitou.Game.Host.Input;
@@ -41,13 +42,14 @@ sealed class Panel(Desk desk, Faces faces, int[] armies) : Kit, IUiExtension
 
     public string Id => "pickafight";
 
-    public static void Add(ModContext c, Desk desk, Danger danger)
+    public static Panel Add(ModContext c, Desk desk, Danger danger)
     {
         var panel = new Panel(desk, new Faces(c.Data, danger), [c.Population.FactionIndex(Catalog.ArmyA), c.Population.FactionIndex(Catalog.ArmyB)]);
         c.AddUi(panel);
         c.AddFrame(panel.Look);
         c.MeitouUi.AddNavButton("fight", "FIGHT", _ => s_open, _ => s_open = !s_open, "Pick a Fight");
         c.AddKeyAction("open", "Open Pick a Fight", _ => s_open = !s_open, Binding.Of(Key.F).With(KeyModifiers.Ctrl));
+        return panel;
     }
 
     readonly Speed _speed = new();
@@ -58,11 +60,17 @@ sealed class Panel(Desk desk, Faces faces, int[] armies) : Kit, IUiExtension
     /// <summary>The classic interface shows its panel of your base, where the button would be.</summary>
     bool _town;
 
+    /// <summary>The player is in the world, past making their character. The What's new window waits for it.</summary>
+    public bool Playing { get; private set; }
+    /// <summary>The What's new window. Ours lies above it, so ours waits until it is closed.</summary>
+    public WhatsNewWindow? News { get; set; }
+
     /// <summary>What this machine's player sees, each frame. In a co-op game the fight comes from the server.</summary>
     void Look(ModFrame f)
     {
         int me = f.Snapshot.Viewer.Faction;
         _town = f.IsOpen("town");
+        Playing = f.UiVisible && !f.IsOpen("editor") && f.Snapshot.Tick > 0;
         desk.View = (f.Snapshot.Extra<FightView>() ?? FightView.None).As(me);
         if (_speed.Frame(desk.View.Phase is "Arriving" or "Fighting", desk.View.Title, desk.View.Total + desk.View.OurTotal, f.Paused, f.Speed, f.Seconds) is { } line) Mod.Log(line);
         (desk.Lead, desk.Look) = (f.Selected.Count > 0 ? f.Selected[0] : CharacterId.None, f.CameraTarget);
@@ -129,8 +137,9 @@ sealed class Panel(Desk desk, Faces faces, int[] armies) : Kit, IUiExtension
         _wasOn = on;
         // While they fight the window is small and lies under the game's own, so that you can see and give orders.
         _small = on && !_more;
-        var root = new UiNode(_r.Key("root")) { Pickable = false, Layer = _small || !s_open ? UiOverlayLayer.Hud : UiOverlayLayer.Popup };
-        if (!s_open) { _clicked = ""; _turned = 0; return root; }
+        bool open = s_open && News?.IsOpen != true;
+        var root = new UiNode(_r.Key("root")) { Pickable = false, Layer = _small || !open ? UiOverlayLayer.Hud : UiOverlayLayer.Popup };
+        if (!open) { _clicked = ""; _turned = 0; return root; }
         Begin(c, root);
         _s = Math.Clamp(Math.Min(c.Viewport.Height / 1080f, c.Viewport.Width / (Wide + 20)), .5f, 2.5f);
         if (_v.Closed) Window(560, 150, "PICK A FIGHT", () => C(Pad, 70, 512, 40, "The owner of this clans server has fights turned off.", Ink));

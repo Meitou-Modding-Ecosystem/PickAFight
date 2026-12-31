@@ -7,6 +7,7 @@
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
     <RootNamespace>PickAFight.Tests</RootNamespace>
+    <MeitouWhatsNewTests>true</MeitouWhatsNewTests>
   </PropertyGroup>
 
   <ItemGroup>

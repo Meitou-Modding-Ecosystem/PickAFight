@@ -33,6 +33,18 @@ public sealed class RulesTests
     }
 
     [Fact]
+    public void Someone_who_just_woke_up_does_not_keep_the_fight_going()
+    {
+        Check("everybody down counts", Rules.Quiet(30, 15, anybody: false, steady: false) == 45);
+        Check("a wake-up only holds the count", Rules.Quiet(30, 15, anybody: true, steady: false) == 30);
+        Check("back on their feet, it starts over", Rules.Quiet(30, 15, anybody: true, steady: true) == 0);
+        // The bench: up for half a second, down for one, over and over.
+        int quiet = 0, t = 0;
+        while (Rules.Judge(0, quiet) == Rules.Verdict.None && t < 9000) { quiet = Rules.Quiet(quiet, 15, anybody: t % 45 == 0, steady: false); t += 15; }
+        Check("over within ten seconds", t <= 300);
+    }
+
+    [Fact]
     public void Raids_come_from_four_sides()
     {
         Check("four sides", Enumerable.Range(0, 4).Select(Rules.Side).Distinct().Count() == 4 && Rules.Sides.Length == 4);

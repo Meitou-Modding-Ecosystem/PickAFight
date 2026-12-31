@@ -6,7 +6,7 @@ What each mode does and why. What was tested is in [bench.md](bench.md).
 - A window: side A, side B (custom army or vanilla raid), numbers, Fight.
 - Both armies move to the mod's own two factions, so the fight doesn't change real relations.
 - Each fighter goes for the nearest enemy still standing and picks a new one when that one drops.
-- A side loses when nobody on it is standing. Down and dead are counted separately.
+- A side loses when nobody on it has stood for five seconds. Coming round holds that count, and five seconds on their feet starts it again. Down and dead are counted separately.
 - Results: winner, down, dead, top killers (knockdowns count too), Rematch, Clean up.
 
 ## Modes
@@ -47,7 +47,8 @@ Every player leads a faction of their own there, so a fight belongs to the clan 
 - One fight at a time on the whole server. It is cleaned up by itself once its clan has been away for three minutes, five minutes after it ended, or when the owner turns fights off.
 - Each clan has its own Gauntlet. They are all kept in the save, by the clan's id.
 - With everything allowed, a fight still doesn't start within 3,000 units of another clan's base.
-- Allied clans don't count on your side, and the army leaves them alone.
+- Allied clans don't count on your side, and the army leaves them alone. Anybody can still attack the army, and it hits back.
+- A player who is taken into a clan is part of its fight and its Gauntlet from then on. One who is thrown out isn't.
 
 ## Save safety
 | Risk | What the mod does |

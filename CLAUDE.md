@@ -75,8 +75,8 @@ A `needs-release` label means the merged change only reaches players after promo
 - The mod: `PickAFight/` (id `PickAFight`, slug `pick-a-fight`), tests in `PickAFight.Tests/`, solution `PickAFight.slnx`. No frameworks locked.
 - The id is in players' saves and in the co-op handshake: never change it.
 - `PickAFight/Rules.cs` and `Speed.cs` hold the sums, free of the engine (unit-tested). `FightSystem.cs` runs the fights, `Panel.cs` is the window,
-  `Settings.cs` is what the owner of a clans server decides.
-- No `changes.json` or `Locale/` yet: the What's new window and the translations are still to come.
+  `Settings.cs` is what the owner of a clans server decides, and the version whose What's new window the player closed.
+- No `Locale/` yet: the translations are still to come.
 - Docs: [docs/design.md](docs/design.md), [docs/bench.md](docs/bench.md) (findings and engine traps, read it before changing how armies spawn or move).
 - Bosses are always doubles. Their record name ends in " (double)", so other mods don't take a double's death for the real one's.
 - Bench runs are "on the bench, by a script", never "played". Never copy other mods' code. Credit AdNoctem for the raid idea.
