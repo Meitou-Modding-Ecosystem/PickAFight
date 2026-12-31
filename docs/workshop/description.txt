@@ -49,16 +49,13 @@ Tested on a mid-range PC, Medium preset, 1080p:
 [/list]
 Holding Alt in a huge fight hurts, because it names every severed limb on the ground.
 
-[h2]What's been tested[/h2]
-I've play tested an earlier build on my own. Since then it has run on a test bench, by a script: every boss and every raid, saving and loading in the middle of a fight, and three-player co-op with a server restart.
-
 Not tested yet: co-op over the internet, and more than three players.
 
 [h2]Help[/h2]
 [list]
 [*][b]Taking the mod out:[/b] press Clean up first, then save.
 [*][b]Placeholder pictures instead of faces when you join a server:[/b] Meitou can't draw those faces for joined players yet. You'll see the real ones once the fight starts.
-[*][b]Script mod not loaded (built for Meitou ...) after an update:[/b] Steam has kept the old download. Unsubscribe, delete [i]steamapps/workshop/content/233860/WORKSHOP_ID[/i], then subscribe again.
+[*][b]Script mod not loaded (built for Meitou ...) after an update:[/b] Steam has kept the old download. Unsubscribe, delete [i]steamapps/workshop/content/233860/3866984889[/i], then subscribe again.
 [*][b]Found a bug?[/b] Tell me who you were fighting, how many and where, and send me your [i]log.txt[/i].
 [/list]
 

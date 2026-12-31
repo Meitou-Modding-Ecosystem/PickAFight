@@ -2,6 +2,8 @@
 
 A [Meitou](https://github.com/VlcekM/MeitouClient) mod for Kenshi. Call a raid on your base or your squad, or set two armies on each other, when and where you want it.
 
+Get it on the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3866984889).
+
 **Beta.** One person has play tested it, alone, up to 1,862 people in one fight. The rest is from the bench, by a script.
 
 ## What works now

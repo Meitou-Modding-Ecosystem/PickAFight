@@ -6,9 +6,7 @@ signed in to the Steam account that will own the item.
 
 ## This mod's page
 
-Fill this in once the item exists (step 5):
-
-- Item: `<item ID>` (`https://steamcommunity.com/sharedfiles/filedetails/?id=<item ID>`), watched by Workshop Watcher.
+- Item: `3866984889` (https://steamcommunity.com/sharedfiles/filedetails/?id=3866984889).
 - Description: [workshop/description.txt](workshop/description.txt), Steam BBCode, no double quotes or backslashes, at most 7900 characters
   (`WorkshopPageTests`). Workshop Watcher uploads it with each release and adds `Requires MeitouClient <floor> or newer.` at the top from
   `meitou.json`'s `gameVersion`, so leave the version out. Edit the description here, not on Steam.
