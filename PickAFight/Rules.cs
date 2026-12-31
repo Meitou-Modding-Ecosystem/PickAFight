@@ -35,6 +35,15 @@ public static class Rules
     /// <summary>Out of the fight for this long before the fight is over, as the knocked out get up again.</summary>
     public const int QuietTicks = 150;
 
+    /// <summary>
+    /// How long a side has been out of the fight, looked at again. Someone who just came round only holds the count: people beaten earlier wake up and
+    /// go down again within a blink, over and over, and the fight would go on for minutes. Once they keep their feet it starts from nothing.
+    /// </summary>
+    public static int Quiet(int soFar, int look, bool anybody, bool steady) => !anybody ? soFar + look : steady ? 0 : soFar;
+
+    /// <summary>Whoever came round is back in the fight after this long on their feet.</summary>
+    public const int SteadyTicks = 150;
+
     /// <summary>How long an army can be off the land before the fight is called off: a minute.</summary>
     public const int GoneTicks = 1800;
 

@@ -1,0 +1,24 @@
+[
+  {
+    "version": "0.3.1",
+    "lines": [
+      "After an update, this window tells you once what changed.",
+      "A fight you lost ends on time when your beaten people keep waking up and going down again. It could drag on for minutes."
+    ]
+  },
+  {
+    "version": "0.3.0",
+    "lines": [
+      "Clans servers: call a raid on your own base. The army comes for your clan and leaves the others alone.",
+      "The owner of a clans server decides what is allowed and how many fighters can come, under Settings, Mods, PickAFight.",
+      "Faithful interface: the FIGHT button stays in sight while you look at your base."
+    ]
+  },
+  {
+    "version": "0.2.2",
+    "lines": [
+      "Clean up, a rematch and the next Gauntlet round take back the gear you looted from the armies. Your own things stay.",
+      "What an army stole from you is laid on the ground when you clean up. Before, it was gone with the thief."
+    ]
+  }
+]

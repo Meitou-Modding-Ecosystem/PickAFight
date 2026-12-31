@@ -95,6 +95,8 @@ public sealed class Desk(IReadOnlyList<Choice> raids, IReadOnlyList<Choice> unit
     public System.Numerics.Vector3 Look { get; set; }
     public Action<SimCommand>? Send { get; set; }
     public Func<long>? Tick { get; set; }
+    /// <summary>Whether the loaded save had the mod. Null for a new game and on somebody's server, where nobody can tell.</summary>
+    public bool? PlayedBefore { get; set; }
     public void Press(Verb verb, Ask? ask = null, AskGauntlet? run = null) =>
         Send?.Invoke(new Press(verb) { Tick = Tick?.Invoke() ?? 0, Ask = ask, Run = run, Lead = Lead, X = Look.X, Z = Look.Z });
     readonly List<Choice> _order = danger.Order(raids.Concat(bosses), false), _led = danger.Order(raids.Concat(bosses), true);

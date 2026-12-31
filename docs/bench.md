@@ -198,9 +198,18 @@ On the bench, by a script, Meitou 0.60.0, 2026-12-31. A server with `--player-mo
 - In the Faithful interface the game's own panel of your base covered the FIGHT button while you look at your base, in every version before. It stands beside that panel now, and goes back to its place when the panel closes (1280x720 and 1920x1080, interface scale 100%).
 - Three-player co-op with a server restart: as before.
 
+## 0.3.1: What's new, and more on clans servers
+On the bench, by a script, Meitou 0.60.0, 2026-12-31.
+- **The What's new window** opened under ours, which opens by itself on the battlefield, so nobody would have seen it. Ours waits now until it is closed. It opens once, in single player and for a player on a clans server, stays away after a load, and comes back for someone who last saw 0.3.0.
+- **Beaten people kept a fight going.** A raid of 60 on ten people who still lay there from the fight before took 260 seconds: they came round about 190 times, mostly for less than half a second, and each time the five seconds nobody stands began again. Coming round only holds that count now, until someone keeps their feet for five seconds. The same raid called right after a loss: 32 seconds on a server, 9 to 24 seconds for five in a row in single player.
+- **Five players, four clans, two of them in one clan.** A fight and the Gauntlet belong to both, whoever calls it. Either can clean up. Someone thrown out in the middle of a fight sees it as another clan's.
+- **Joined by invitation, with their people:** 20 people of two players on one side.
+- **An ally** was not attacked, and neither were the neutral clans. An outsider can attack the army and help. It hits back at them, and they don't become its enemy.
+- **Clean-up:** one member leaves and one stays, so the fight stays, until five minutes after it ended (302 seconds). A clan that is gone because its only player joined another: cleaned up after 180 seconds.
+- `tools/refcheck.sh`: nothing missing on 0.58.0 and 0.60.0.
+
 ## Not tested
-- A clans server with more than three clans, two players in one clan, allied clans, or over the internet
-- The clean-up of a clan's fight five minutes after it ended
+- A clans server over the internet, or with more than five players. An outsider who attacks an army that came for a base
 - Looted gear taken back between two Gauntlet rounds (the same clean-up step runs there)
 - Co-op over the internet, a game hosted from the title screen, more than three players
 - The Gauntlet played from the first round to the last. The order comes from raids fighting each other, not a player's squad

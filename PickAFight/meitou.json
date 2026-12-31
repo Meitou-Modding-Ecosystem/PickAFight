@@ -1,7 +1,7 @@
 {
   "id": "PickAFight",
   "apiVersion": 11,
-  "version": "0.3.0",
+  "version": "0.3.1",
   "assemblies": ["PickAFight.dll"],
   "entry": "PickAFight.Mod",
   "gameVersion": ">=0.58.0"

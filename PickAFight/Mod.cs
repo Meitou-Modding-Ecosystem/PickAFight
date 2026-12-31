@@ -1,3 +1,4 @@
+using GutenStructure.WhatsNew;
 using Meitou.Data;
 using Meitou.Data.Fcs;
 using Meitou.Modding;
@@ -136,12 +137,15 @@ public sealed class Mod : IMod, IModDataPhase
         var danger = new Danger(c.Data);
         var desk = new Desk(raids, units, bosses, danger);
         var settings = new Settings();
-        c.AddSettings(settings);
+        var group = c.AddSettings(settings);
         (desk.Send, desk.Tick) = (c.Enqueue, () => c.Tick);
         c.RegisterCommand("press", new PressCodec(desk), (world, _) => Press.Allowed(world, settings));
         c.RegisterSnapshotExtra("fight", new ViewCodec(desk));
         c.AddSystem("fights", ctx => new FightSystem(ctx.Find<PopulationSystem>()!, ctx.Data, ctx.Find<CombatSystem>()!, ctx.Find<LockSystem>()!, desk, settings), SystemAnchor.End);
-        Panel.Add(c, desk, danger);
+        var panel = Panel.Add(c, desk, danger);
+        // Not WhatsNewWindow.Add: that titles the window with the name of our .mod file, PickAFight.
+        var seen = group.Settings.First(s => s.Key == WhatsNewWindow.SeenKey);
+        c.AddUi(panel.News = new WhatsNewWindow(c.Id, "Pick a Fight", c.Manifest.Version!.Value, () => seen.Text, seen.Set, () => panel.Playing, () => desk.PlayedBefore, WhatsNewChanges.All));
         c.AddConsoleCommand("pickafight", "pickafight raid|boss|unit <number> <people, 0 = its own> base|squad <north|east|south|west> | versus raid|boss|unit <number> <people> raid|boss|unit <number> <people> watch|join <side> | gauntlet base|squad <side> [raids|bosses] | gauntlet next|skip|stop | clean | rematch | status | list [text]",
             "Pick a Fight: starts, ends and shows fights", a => desk.Typed(a));
         c.Log($"{raids.Count} raids, {bosses.Count} bosses, {units.Count} kinds of fighter");

@@ -85,6 +85,8 @@ public sealed class FightSystem(PopulationSystem population, PopulationData data
     readonly Dictionary<CharacterId, (CharacterId By, long At)> _lastHit = [];
     readonly Dictionary<CharacterId, string> _names = [];
     readonly HashSet<CharacterId> _down = [];
+    /// <summary>When someone last came round in this fight.</summary>
+    readonly Dictionary<CharacterId, long> _woke = [];
     readonly HashSet<CharacterId> _members = [], _ours = [], _been = [];
 
     string Tag => _s.Number.ToString();
@@ -93,6 +95,7 @@ public sealed class FightSystem(PopulationSystem population, PopulationData data
     public void Ready(World world, bool fromSave)
     {
         _army = data.FactionIndex(Catalog.ArmyA); _army2 = data.FactionIndex(Catalog.ArmyB);
+        desk.PlayedBefore = fromSave ? _loaded : null;
         if (!fromSave) _field = world.Players.StartId is Catalog.StartWatch or Catalog.StartFight;
         if (Press.Clans(world)) _clan = world.Players.Factions.FirstOrDefault(f => f.Exists && IdOf(f.Index) == _s.Clan)?.Index ?? -1;
         if (_loaded && _s.Phase != "") { LeaveAlone(_s.Army2 != ""); if (Press.Clans(world)) Feel(world); Mod.Log($"fight {_s.Number} {_s.Title} came back from the save: {_s.Phase}, {Mine(world).Count} squads"); }
@@ -358,7 +361,7 @@ public sealed class FightSystem(PopulationSystem population, PopulationData data
 
     void Refuse(string why) { _s = new State { Number = _s.Number, Clan = _s.Clan, Note = why }; Mod.Log("no fight: " + why); }
 
-    void Forget() { Wasteland.Forget(); _still = null; _quietArmy = _quietOurs = _cleanTries = _gone = _calm = 0; _been.Clear(); _tagged.Clear(); _orders.Clear(); _marches.Clear(); _tried.Clear(); _lastHit.Clear(); _names.Clear(); _down.Clear(); }
+    void Forget() { Wasteland.Forget(); _still = null; _quietArmy = _quietOurs = _cleanTries = _gone = _calm = 0; _been.Clear(); _tagged.Clear(); _orders.Clear(); _marches.Clear(); _tried.Clear(); _lastHit.Clear(); _names.Clear(); _down.Clear(); _woke.Clear(); }
 
     /// <summary>The player's outpost nearest a point.</summary>
     PlayerTown? Base(World world, Vector2 near) => Base(world, near, _clan);
@@ -439,8 +442,9 @@ public sealed class FightSystem(PopulationSystem population, PopulationData data
         var armyA = Standing(world, _members); var sideB = Standing(world, _ours);
 
         // A squad that has not come yet still stands.
-        _quietArmy = armyA.Count == 0 && !platoons.Any(p => p.SquadId < 0 && p.Faction != _army2) ? _quietArmy + Look : 0;
-        _quietOurs = sideB.Count == 0 && !platoons.Any(p => p.SquadId < 0 && p.Faction == _army2) ? _quietOurs + Look : 0;
+        _quietArmy = Quiet(_quietArmy, armyA, platoons.Any(p => p.SquadId < 0 && p.Faction != _army2));
+        _quietOurs = Quiet(_quietOurs, sideB, platoons.Any(p => p.SquadId < 0 && p.Faction == _army2));
+        int Quiet(int soFar, List<Fighter> up, bool coming) => Rules.Quiet(soFar, Look, coming || up.Count > 0, coming || up.Any(f => world.Tick - _woke.GetValueOrDefault(f.Id, -9999) >= Rules.SteadyTicks));
         if (Rules.Judge(_quietArmy, _quietOurs) is not Rules.Verdict.None and var v)
         {
             Show(world);
@@ -664,7 +668,7 @@ public sealed class FightSystem(PopulationSystem population, PopulationData data
     public void KnockoutChanged(World world, in KnockoutChange change)
     {
         if (!On || !InIt(change.Character)) return;
-        if (!change.Unconscious) { _down.Remove(change.Character); return; }
+        if (!change.Unconscious) { _down.Remove(change.Character); _woke[change.Character] = world.Tick; return; }
         if (_down.Add(change.Character) && _lastHit.TryGetValue(change.Character, out var h) && world.Tick - h.At < 300) Credit(world, h.By, 0);
     }
 
