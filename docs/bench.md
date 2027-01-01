@@ -39,14 +39,14 @@ On the bench, by a script, on Meitou 0.58.0 (code-mod API 11), from 2026-12-29. 
 | 200 cannibals against 10 in the open | 170 down and 8 dead when stopped |
 | 1,000 paladins against 10 | 30 ticks/s, full speed, with no picture drawn |
 | Saved halfway, loaded | The fight went on |
-| Saved halfway, loaded without the mod | No errors, the raiders were gone, the squad was as it was |
+| Saved halfway, loaded without the mod | No errors, the squad was as it was. The raiders come back after some seconds, as people of the Holy Nation (looked at again on 0.60.0 and 0.62.0). Saved after Clean up: nobody left |
 | Rematch, Clean up | No raider, body, dropped item or cut-off limb left |
 | No base, too near a town | Refused, with the reason in the window |
 | 30 paladins against 6 beak things, squad watching | Paladins won in 64 s, the squad was left alone |
 | 500 paladins against 500 cannibals | 30 ticks/s, full speed, with no picture drawn |
 | 1,000 against 1,000 | 23 to 30 ticks/s, with no picture drawn |
 | Squad beside army 2 | The squad and army 2 fought the same enemy, on one side of the count |
-| Army fight saved halfway, loaded | It went on to a winner. Without the mod: no errors, both armies gone |
+| Army fight saved halfway, loaded | It went on to a winner. Without the mod: no errors, both armies turn into people of the Holy Nation |
 | A raid on the squad after a watched fight | They attacked as before |
 | Both battlefield starts | In the New Game menu. They begin at Skinner's Crawl, and the window opens after character creation (seen for Watch, with real clicks) |
 | Wrath Of God against Mighty Canhead on the battlefield | Seta, Valtena and Canhead fought, and were back for the rematch, also after a load |
@@ -68,7 +68,7 @@ On the bench, by a script, on Meitou 0.58.0 (code-mod API 11), from 2026-12-29. 
 The new window, clicked through by a script on a drawn 1920 by 1080 screen: the board, the card, two armies, the lists, the Gauntlet's first round to its results and on to the next, and a raid on a base with a rematch and a clean-up. A joined co-op player at 1280 by 720: picks a poster, starts the fight, and both players see the same numbers.
 
 What it took:
-- Faces of game records (`UiNode.Portrait`) stay empty for joined players in Meitou 0.58 and 0.60: joining sets `host.Population` to null, and `RecordPortraitLooks` takes its looks from there. `PortraitOf`, for people in the world, works.
+- Faces of game records (`UiNode.Portrait`) stay empty for joined players in Meitou 0.58 and 0.60: joining sets `host.Population` to null, and `RecordPortraitLooks` takes its looks from there. Meitou 0.61.0 fixed it (#4636, by its code, not looked at here). `PortraitOf`, for people in the world, works.
 - Two armies leave everybody else alone: 5 wild bulls between them came to no harm, and 3 were knocked out with the old relations. Raiders that come for you leave only the animals alone.
 - After a watched or joined fight the winners stay on the field. Their goals, such as ransacking a town, are held at 0 (`IGoalDesireFilter`), and one who goes for a player's character is sent back.
 - Meitou lets squads that wander far off go by itself. A save made after the clean-up had none of them.
@@ -207,6 +207,14 @@ On the bench, by a script, Meitou 0.60.0, 2026-12-31.
 - **An ally** was not attacked, and neither were the neutral clans. An outsider can attack the army and help. It hits back at them, and they don't become its enemy.
 - **Clean-up:** one member leaves and one stays, so the fight stays, until five minutes after it ended (302 seconds). A clan that is gone because its only player joined another: cleaned up after 180 seconds.
 - `tools/refcheck.sh`: nothing missing on 0.58.0 and 0.60.0.
+
+## Meitou 0.62.0
+On the bench, by a script, 2027-01-01, with the 0.3.1 beta from GitHub. Meitou 0.61.0 and 0.62.0 changed how groups fight, how raids treat gates and how groups travel.
+- A raid on a walled base: through a shut gate (over after 46 seconds) and through a locked one (87 seconds).
+- Four rematches in a row after a loss, 500 against 500, a fight saved halfway and loaded, random presses for over a minute.
+- After that load everybody counts as standing until their squads are there, about six seconds.
+- The clans server set for own base only, and three-player co-op, both with a server restart.
+- `tools/refcheck.sh`: nothing missing on 0.58.0, 0.61.0 and 0.62.0.
 
 ## Not tested
 - A clans server over the internet, or with more than five players. An outsider who attacks an army that came for a base
