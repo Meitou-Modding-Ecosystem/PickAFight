@@ -1,7 +1,7 @@
 [h1]Pick a Fight[/h1]
 [i]Call a raid on your base or your squad, or set two armies on each other. When you want, where you want.[/i]
 
-[b]This is a beta and it needs MeitouClient.[/b] It does nothing in vanilla Kenshi.
+[b]This is a beta and it needs MeitouClient.[/b] It does nothing in vanilla Kenshi. Last tested on Meitou 0.62.
 
 Open it with the [b]FIGHT[/b] button or [b]Ctrl+F[/b].
 
@@ -12,6 +12,7 @@ Open it with the [b]FIGHT[/b] button or [b]Ctrl+F[/b].
 [*][b]Two armies:[/b] pick both sides. Watch, or fight beside either one.
 [*][b]Gauntlet:[/b] every raid and every boss in turn, easiest first. You start each round when you're ready. If you lose, you face the same fight again.
 [/list]
+After a fight you see who won and who your best fighters were. Then press Rematch or Clean up. You can save in the middle of a fight, too.
 
 [h2]Who you can fight[/h2]
 [list]
@@ -26,7 +27,7 @@ Open it with the [b]FIGHT[/b] button or [b]Ctrl+F[/b].
 [list]
 [*]Bosses come as doubles. The real ones stay alive at home.
 [*]Your faction relations don't change.
-[*]Clean up takes the whole army away again, with the gear you looted from it. So does a rematch or the next Gauntlet round.
+[*]Clean up takes the whole army away again, with the gear you looted from it. So does a rematch or the next Gauntlet round. Anything it stole from you is left on the ground.
 [*]With [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3839368189]The Wasteland Remembers[/url], killing a double earns no boss title, and nobody in the armies comes back as a rival.
 [*]Your own people are real. They can lose limbs and they can die, so save first.
 [/list]
@@ -35,17 +36,24 @@ Open it with the [b]FIGHT[/b] button or [b]Ctrl+F[/b].
 Two new game starts keep all of this apart from your real saves. [b]Battlefield: Watch[/b] is you alone with a good view. [b]Battlefield: Join In[/b] gives you ten veterans.
 
 [h2]Co-op[/h2]
-On a Meitou co-op server, any player can call a fight and everyone fights it on the same side. Everyone needs the same version of the mod.
+Any player can call a fight, and everyone fights it on the same side.
 
 [h2]Clans servers[/h2]
-Call a raid on your own base. The army comes for your clan and leaves the others alone. There is one fight at a time on the whole server.
-The server's owner decides under Settings, Mods: fights off, own base only (how it starts out), or everything, and how many fighters can come. Everyone needs the same version of the mod.
-This part is new. It was tested by a script, with five players on one PC.
+[list]
+[*][b]Your fight is yours:[/b] call a raid on your own base. The army comes for your clan and leaves everyone else alone, allies too.
+[*][b]Sharing a clan:[/b] everyone in it fights on the same side, and you share one Gauntlet.
+[*][b]Helping out:[/b] other players can attack the army. It hits back.
+[*][b]One at a time:[/b] there is one fight at a time on the whole server.
+[*][b]For the server's owner:[/b] under Settings, Mods, PickAFight you choose between no fights, own base only (how it starts out) and everything, and how many fighters can come (200 at first).
+[/list]
+Clans are new in 0.3. So far a script has tested them, with five players on one PC.
+
+[b]On any server, everyone needs the same version of the mod.[/b]
 
 [h2]How big can it get?[/h2]
 Up to 2,000 people on each side. Over 1,000 a side is for very strong PCs, so the mod warns you and asks twice.
 
-Tested on a mid-range PC, Medium preset, 1080p:
+Measured on a mid-range PC with Meitou 0.60, Medium preset, 1080p:
 [list]
 [*]200 people: 143 fps on average
 [*]400 people: 127 fps
