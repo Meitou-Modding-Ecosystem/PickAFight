@@ -39,7 +39,8 @@ On a Meitou co-op server, any player can call a fight and everyone fights it on 
 
 [h2]Clans servers[/h2]
 Call a raid on your own base. The army comes for your clan and leaves the others alone. There is one fight at a time on the whole server.
-The server's owner decides under Settings, Mods: fights off, own base only (how it starts out), or everything, and how many fighters can come.
+The server's owner decides under Settings, Mods: fights off, own base only (how it starts out), or everything, and how many fighters can come. Everyone needs the same version of the mod.
+This part is new. It was tested by a script, with five players on one PC.
 
 [h2]How big can it get?[/h2]
 Up to 2,000 people on each side. Over 1,000 a side is for very strong PCs, so the mod warns you and asks twice.
@@ -53,12 +54,12 @@ Tested on a mid-range PC, Medium preset, 1080p:
 [/list]
 Holding Alt in a huge fight hurts, because it names every severed limb on the ground.
 
-Not tested yet: co-op over the internet, and more than three players.
+Not tested yet: playing over the internet, co-op with more than three players, and clans servers with more than five.
 
 [h2]Help[/h2]
 [list]
-[*][b]Taking the mod out:[/b] press Clean up first, then save.
-[*][b]Placeholder pictures instead of faces when you join a server:[/b] Meitou can't draw those faces for joined players yet. You'll see the real ones once the fight starts.
+[*][b]Taking the mod out:[/b] press Clean up first, then save. Otherwise the armies stay in your save, as people of the Holy Nation.
+[*][b]Placeholder pictures instead of faces when you join a server:[/b] update Meitou to 0.61 or newer.
 [*][b]Script mod not loaded (built for Meitou ...) after an update:[/b] Steam has kept the old download. Unsubscribe, delete [i]steamapps/workshop/content/233860/3866984889[/i], then subscribe again.
 [*][b]Found a bug?[/b] Tell me who you were fighting, how many and where, and send me your [i]log.txt[/i].
 [/list]
