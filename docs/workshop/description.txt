@@ -11,6 +11,7 @@ Open it with the [b]FIGHT[/b] button or [b]Ctrl+F[/b].
 [*][b]Raid my squad:[/b] the same, wherever you're standing.
 [*][b]Two armies:[/b] pick both sides. Watch, or fight beside either one.
 [*][b]Gauntlet:[/b] every raid and every boss in turn, easiest first. You start each round when you're ready. If you lose, you face the same fight again.
+[*][b]Saved:[/b] keep the fights you like and start them again with one click, in any game you load.
 [/list]
 After a fight you see who won and who your best fighters were. Then press Rematch or Clean up. You can save in the middle of a fight, too.
 

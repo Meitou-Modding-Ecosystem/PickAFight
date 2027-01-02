@@ -68,7 +68,7 @@ On the bench, by a script, on Meitou 0.58.0 (code-mod API 11), from 2026-12-29. 
 The new window, clicked through by a script on a drawn 1920 by 1080 screen: the board, the card, two armies, the lists, the Gauntlet's first round to its results and on to the next, and a raid on a base with a rematch and a clean-up. A joined co-op player at 1280 by 720: picks a poster, starts the fight, and both players see the same numbers.
 
 What it took:
-- Faces of game records (`UiNode.Portrait`) stay empty for joined players in Meitou 0.58 and 0.60: joining sets `host.Population` to null, and `RecordPortraitLooks` takes its looks from there. Meitou 0.61.0 fixed it (#4636, by its code, not looked at here). `PortraitOf`, for people in the world, works.
+- Faces of game records (`UiNode.Portrait`) stay empty for joined players in Meitou 0.58 and 0.60: joining sets `host.Population` to null, and `RecordPortraitLooks` takes its looks from there. Meitou 0.61.0 fixed it (#4636). Our window drew crossed swords for joined players on every version until 0.4.0, which does that on older ones only. `PortraitOf`, for people in the world, works.
 - Two armies leave everybody else alone: 5 wild bulls between them came to no harm, and 3 were knocked out with the old relations. Raiders that come for you leave only the animals alone.
 - After a watched or joined fight the winners stay on the field. Their goals, such as ransacking a town, are held at 0 (`IGoalDesireFilter`), and one who goes for a player's character is sent back.
 - Meitou lets squads that wander far off go by itself. A save made after the clean-up had none of them.
@@ -216,11 +216,19 @@ On the bench, by a script, 2027-01-01, with the 0.3.1 beta from GitHub. Meitou 0
 - The clans server set for own base only, and three-player co-op, both with a server restart.
 - `tools/refcheck.sh`: nothing missing on 0.58.0, 0.61.0 and 0.62.0.
 
+- **Looted gear goes back,** every case of 0.2.2 again: everywhere gear can go, at a base with four storage buildings, beside a town with dead squad members, with Rematch, after a save and load. Also between two Gauntlet rounds, which was new. All of theirs gone, all of the squad's own things kept, nothing else in the world touched.
+
+## 0.4.0: saved fights
+On the bench, by a script, Meitou 0.62.0, 2027-01-02.
+- **Saved fights,** clicked through on a drawn screen: saved from the card, from two armies and from the list, started with one click, changed and saved again, removed after asking. They were there in a new game. One of a mod that is off can only be removed, 2,000 people ask twice, and one against a base can't start without a base.
+- **An army that never came.** The game only brings people in near a camera or within about 340 units of your own people. With the camera left behind, 6,800 units from the squad, every army stayed out, the fight ended after a minute with "They lost your trail", and the Gauntlet counted a loss. Now it says "They never got here" and where to look, and the round doesn't count. Looking back while they wait brings them in.
+- **The Gauntlet, first round to last,** all 125 in one game, 37 minutes at up to 5x speed: none skipped, no errors, nothing left behind at the end. Eight of ten veterans had every stat at 100 and were healed before each round, so this says the rounds work and nothing about how hard they are.
+- **A standoff, not explained.** From the middle of round 98 (Retribution Of God) to the start of the second try at round 99 (High Inquisitor Seta), about 7 minutes of game time, both sides kept starting attacks and nobody landed a hit. Then it cleared by itself on the same spot. The three minute rule ended both rounds: 98 counted as a win with 24 of 30 still up, 99 as a loss with nobody hurt. The same two armies on the same spots in new games fought normally, 13 times out of 13.
+- **A joined player on a clans server** sees the faces on the board, and their saved fight is kept on their own PC and starts on the server.
 ## Not tested
 - A clans server over the internet, or with more than five players. An outsider who attacks an army that came for a base
-- Looted gear taken back between two Gauntlet rounds (the same clean-up step runs there)
 - Co-op over the internet, a game hosted from the title screen, more than three players
-- The Gauntlet played from the first round to the last. The order comes from raids fighting each other, not a player's squad
+- The Gauntlet with an ordinary squad all the way. The order comes from raids fighting each other, not a player's squad
 - A watched fight that spills over the squad: only seen with the squad 700 units to the side
 - Real raids through `RequestCampaign`
 - A base with several gates, a base on a hill, walls with no gate

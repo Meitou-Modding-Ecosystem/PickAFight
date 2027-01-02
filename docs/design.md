@@ -16,7 +16,8 @@ What each mode does and why. What was tested is in [bench.md](bench.md).
 4. **Gauntlet (built).** Every raid and boss in turn (or only one of the two) against the player's squad or base, easiest first. The player starts each round. Losing keeps the round, and a raid can be skipped. Progress is kept in the save.
 5. **Bosses (built).** Read from the game's towns: every place where a unique fighter with skill 40 or more lives, with the guards who live there. Shops, bars and civilians stay out. Always doubles, in a normal game too.
 6. **Co-op (built).** See below.
-7. **Later:** saved matchups, betting last.
+7. **Saved fights (built).** Up to 24, kept as text in a hidden setting (`SavedFights.cs`), so they belong to the player and not to a save or a server. Armies go by record id: one whose mod is off stays in the list and can only be removed. A saved fight goes through the same checks as a new one.
+8. **Later:** betting.
 
 ### Two ways to send a raid at a base
 | | Placed raid (default) | Real raid (option) |

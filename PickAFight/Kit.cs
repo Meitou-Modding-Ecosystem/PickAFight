@@ -17,7 +17,9 @@ abstract class Kit
     protected UiRegistration _r = null!;
     protected UiFrameContext _frame = null!;
     protected float _s = 1;
-    /// <summary>Set for somebody who joined a server: Meitou has no faces of game records there, only of people who are in the world.</summary>
+    /// <summary>Whether this Meitou can draw the faces of game records for somebody who joined a server. Releases carry their version, a build of one's own is newer.</summary>
+    protected static readonly bool FacesEverywhere = typeof(World).Assembly.GetName().Version is { } v && v >= new Version(0, 61);
+    /// <summary>Set for somebody who joined a server of an older Meitou: it has no faces of game records there, only of people who are in the world.</summary>
     protected bool _guest;
     /// <summary>Somebody in the world who was made from that record.</summary>
     protected virtual CharacterId? Living(string record) => null;

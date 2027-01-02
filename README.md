@@ -11,12 +11,13 @@ Get it on the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetail
 - **Two armies:** pick both sides, up to 2,000 people each. Over 1,000 on a side it warns you and asks twice. Watch from beside the field, or fight beside either one.
 - **Battlefield:** two game starts at Skinner's Crawl, apart from your real saves. *Battlefield: Watch* is you alone, *Battlefield: Join In* is ten veterans. Raids bring their named leaders there, as doubles that come back for every fight.
 - **Bosses:** 63 of them, each with the people who guard them at home: Tinfist and his Anti-Slavers, the Bugmaster and his spiders, Cat-Lon and 120 Stormthralls. They come as doubles, so the real ones stay alive at home.
+- **Saved fights:** press Save beside the FIGHT button or in the results, and start that fight again with one click under Saved. They are kept with your settings on your own PC, up to 24, so they are there in every save and on every server.
 - **Gauntlet:** every raid and every boss in turn, or only one of the two, easiest first, against your squad or your base. You start each round yourself. Lose, and the same fight comes again. Fights are rated from your own game's data: skills, weapons or martial arts, armor, health and numbers.
 - They break shut and locked gates. Your turrets shoot them.
 - Results: standing, down, dead, the winner and the top fighters. Then Rematch or Clean up. Both take back what you looted from the armies.
 - Real relations don't change: they fight for an army of the mod's own.
 - With The Wasteland Remembers: a boss's double gives no title, and nobody in the armies becomes a rival.
-- Outrun them and the fight ends with "You got away". If they can't get to you, it ends with "They lost your trail". If nobody can walk to you where you stand, it says so and starts nothing.
+- Outrun them and the fight ends with "You got away". If they can't get to you, it ends with "They lost your trail". People only arrive where you are looking, so an army you call and leave behind "never got here", and that doesn't count in the Gauntlet. If nobody can walk to you where you stand, it says so and starts nothing.
 - A fight can be saved and loaded halfway, also on a server.
 - **Co-op:** on a Meitou co-op server any player can call a fight, and everyone fights it as one side and sees the same results. Everyone needs the same version of the mod.
 - **Clans servers:** a clan can call a raid on its own base. The army is after that clan only and leaves the others alone. One fight at a time on the whole server, and each clan has its own Gauntlet. The server's owner decides what is allowed, see below.
@@ -41,7 +42,7 @@ After each fight `log.txt` gets a line that starts with `PickAFight: fps:`, with
 
 The faces, the paintings and the fonts are the game's own, read from your install. Some bosses have one fixed face (Phoenix, Tengu, Esata). The game rolls the rest when they are made, so their poster can differ from the one who shows up. During the fight and in the results you see the real ones.
 
-If you join somebody's server, the board shows crossed swords where the faces go. Meitou (0.60) can't draw those faces for joined players. The host and single player see them all, and in a fight you see the faces of whoever is there.
+If you join somebody's server on Meitou 0.60 or older, the board shows crossed swords where the faces go, because that Meitou can't draw them for joined players. The host and single player see them all, and in a fight you see the faces of whoever is there.
 
 ## Build
 `dotnet build` in the repo's folder, after `git submodule update --init --recursive`. To build it, put it in the game and start: [docs/play.md](docs/play.md).

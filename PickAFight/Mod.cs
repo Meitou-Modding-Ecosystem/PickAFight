@@ -145,6 +145,8 @@ public sealed class Mod : IMod, IModDataPhase
         var panel = Panel.Add(c, desk, danger);
         // Not WhatsNewWindow.Add: that titles the window with the name of our .mod file, PickAFight.
         var seen = group.Settings.First(s => s.Key == WhatsNewWindow.SeenKey);
+        var kept = group.Settings.First(s => s.Key == nameof(Settings.SavedFights));
+        (panel.Kept, panel.Keep) = (SavedFights.Read(kept.Text), all => kept.Set(SavedFights.Write(all)));
         c.AddUi(panel.News = new WhatsNewWindow(c.Id, "Pick a Fight", c.Manifest.Version!.Value, () => seen.Text, seen.Set, () => panel.Playing, () => desk.PlayedBefore, WhatsNewChanges.All));
         c.AddConsoleCommand("pickafight", "pickafight raid|boss|unit <number> <people, 0 = its own> base|squad <north|east|south|west> | versus raid|boss|unit <number> <people> raid|boss|unit <number> <people> watch|join <side> | gauntlet base|squad <side> [raids|bosses] | gauntlet next|skip|stop | clean | rematch | status | list [text]",
             "Pick a Fight: starts, ends and shows fights", a => desk.Typed(a));

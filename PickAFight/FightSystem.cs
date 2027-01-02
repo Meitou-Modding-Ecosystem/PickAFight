@@ -457,6 +457,13 @@ public sealed class FightSystem(PopulationSystem population, PopulationData data
         // An army out of reach is taken off the land by the game, for as long as nobody is near. Then nobody is left to fight.
         bool Lost(List<Fighter> up, bool second) => up.Count == 0 && platoons.Any(p => p.SquadId < 0 && p.Faction == _army2 == second);
         _gone = Lost(armyA, false) || _s.Army2 != "" && Lost(sideB, true) ? _gone + Look : 0;
+        // The game only brings in who is near a camera or right beside your people, and you may be looking somewhere else.
+        if (_gone >= Rules.GoneTicks && _s.Phase == "Arriving" && (_members.Count == 0 || _s.Army2 != "" && _npcs2.Count == 0))
+        {
+            Show(world); End(Rules.Verdict.Draw, "They never got here", counts: false);
+            _s.Note = $"People only arrive where you are looking. Look at {_s.Where}, then try again.";
+            return;
+        }
         if (_gone >= Rules.GoneTicks) { Show(world); End(Rules.Verdict.Draw, _s.Army2 == "" ? "They lost your trail" : "They never met"); return; }
 
         // Nobody gets at anybody, such as over a cliff. A siege can take its time.
@@ -625,11 +632,11 @@ public sealed class FightSystem(PopulationSystem population, PopulationData data
         return at + new Vector3(MathF.Cos(angle) * far, 0, MathF.Sin(angle) * far);
     }
 
-    void End(Rules.Verdict v, string? why = null)
+    void End(Rules.Verdict v, string? why = null, bool counts = true)
     {
         _s.Phase = "Over";
         _s.Winner = v switch { Rules.Verdict.A => _s.Army2 == "" ? "The army wins" : _s.NameA + " wins", Rules.Verdict.B => _s.Army2 == "" ? "You win" : _s.NameB + (_s.WithYou ? " win" : " wins"), _ => why ?? "Nobody is left standing" };
-        if (_s.IsRound && _run is not null)
+        if (counts && _s.IsRound && _run is not null)
         {
             _run.Over(v == Rules.Verdict.B, _s.Ticks / 30.0);
             Mod.Log($"gauntlet: won {_run.Won}, lost {_run.Lost}, {(_run.Done ? "all done" : $"next is round {_run.Round + 1} of {_run.Queue.Count}")}");

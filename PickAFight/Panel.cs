@@ -23,7 +23,7 @@ sealed class Panel(Desk desk, Faces faces, int[] armies) : Kit, IUiExtension
     sealed class Pick { public Kind Kind = Kind.Boss; public int Faction, Size, First; public Choice? Army; }
 
     readonly Pick[] _picks = [new(), new()];
-    int _editing, _mode = 1, _side = 1;   // mode 0: raid my base, 1: attack my squad, 2: army against army, 3: gauntlet
+    int _editing, _mode = 1, _side = 1;   // mode 0: raid my base, 1: attack my squad, 2: army against army, 3: gauntlet, 4: saved fights
     bool _card, _wasOn, _baseSeen, _runSeen, _runAtBase, _more;
     int _look, _runRound = -1;
     Rounds _what;
@@ -76,7 +76,7 @@ sealed class Panel(Desk desk, Faces faces, int[] armies) : Kit, IUiExtension
         (desk.Lead, desk.Look) = (f.Selected.Count > 0 ? f.Selected[0] : CharacterId.None, f.CameraTarget);
         if (s_open && _frames++ % 20 == 0)
         {
-            _guest = desk.View.Host != 0 && desk.View.Host != FightView.Here;
+            _guest = !FacesEverywhere && desk.View.Host != 0 && desk.View.Host != FightView.Here;
             _living.Clear(); _here.Clear();
             foreach (var c in f.Snapshot.Characters)
             {
@@ -199,15 +199,16 @@ sealed class Panel(Desk desk, Faces faces, int[] armies) : Kit, IUiExtension
         _wanted ??= [.. desk.Order(true, Rounds.Bosses).Reverse()];
         foreach (var p in _picks) p.Army ??= p == _picks[0] ? _wanted.FirstOrDefault() ?? desk.Raids.FirstOrDefault() : _wanted.Skip(1).FirstOrDefault() ?? desk.Raids.FirstOrDefault();
         if (_mode == 3) Window(Wide, 760, "", Gauntlet, false);
+        else if (_mode == 4) Window(Wide, High, "PICK A FIGHT", Saved);
         else if (_card) Window(Wide, High, "", Card, false);
         else Window(Wide, High, "PICK A FIGHT", Browse);
     }
 
     void Modes(float x, float y, float w)
     {
-        string[] names = [_v.Base is null ? "No base yet" : "Raid my base", "Raid my squad", "Two armies", "Gauntlet"];
-        float each = (w - 3 * Gap) / 4;
-        for (int i = 0; i < 4; i++) if (Button("mode" + i, x + i * (each + Gap), y, each, Line, names[i], i == _mode, off: i == 0 && _v.Base is null || i is 1 or 2 && _v.OnlyBase)) Mode(i);
+        string[] names = [_v.Base is null ? "No base yet" : "Raid my base", "Raid my squad", "Two armies", "Gauntlet", Kept.Count > 0 ? $"Saved ({Kept.Count})" : "Saved"];
+        float each = (w - 4 * Gap) / 5;
+        for (int i = 0; i < 5; i++) if (Button("mode" + i, x + i * (each + Gap), y, each, Line, names[i], i == _mode, off: i == 0 && _v.Base is null || i is 1 or 2 && _v.OnlyBase)) Mode(i);
     }
 
     bool _sure;
@@ -248,7 +249,7 @@ sealed class Panel(Desk desk, Faces faces, int[] armies) : Kit, IUiExtension
             Note(690, Low, 466, _mode == 2 ? $"Pick army {_editing + 1}." : "Pick a poster. The hardest come first.");
         }
         else if (_mode == 2) { if (Button("take", Wide - 274, Low - 12, 250, 58, $"PICK ARMY {_editing + 1}", big: true, size: 1.15f)) _card = true; }
-        else { Count("n", p, 372, Low); From(560, Low, 300, true); Go(); }
+        else { Count("n", p, 372, Low); From(560, Low, 240, true); Save(812, 82); Go(); }
     }
 
     void Note(float x, float y, float w, string otherwise) => T(x, y, w, Line, _v.Note.Length > 0 ? _v.Note : otherwise, _v.Note.Length > 0 ? Gold : Soft, .9f);
@@ -383,9 +384,105 @@ sealed class Panel(Desk desk, Faces faces, int[] armies) : Kit, IUiExtension
         if (!Button("go", Wide - 274, Low - 12, 250, 58, _sure ? "DO IT" : "FIGHT", big: true, size: 1.35f, off: _picks[0].Army is null) || _picks[0].Army is not { } army) return;
         if (huge && !_sure) { _sure = true; return; }
         _sure = false;
-        // The army beside you is always the second one, and each still comes from its own side.
-        if (two && _with == 1) desk.Press(Verb.Fight, new Ask(_picks[1].Army!, Sizes[_picks[1].Size], false, (_side + 2) % 4) { Army2 = army, People2 = Sizes[_picks[0].Size], Join = true });
-        else desk.Press(Verb.Fight, new Ask(army, Sizes[_picks[0].Size], _mode == 0, _side) { Army2 = two ? _picks[1].Army : null, People2 = Sizes[_picks[1].Size], Join = _with > 0 });
+        desk.Press(Verb.Fight, _last = Picked(army));
+    }
+
+    /// <summary>The fight as it is picked now. The army beside you is always the second one, and each still comes from its own side.</summary>
+    Ask Picked(Choice army) => _mode != 2 ? new(army, Sizes[_picks[0].Size], _mode == 0, _side)
+        : _with == 1 ? new(_picks[1].Army!, Sizes[_picks[1].Size], false, (_side + 2) % 4) { Army2 = army, People2 = Sizes[_picks[0].Size], Join = true }
+        : new(army, Sizes[_picks[0].Size], false, _side) { Army2 = _picks[1].Army, People2 = Sizes[_picks[1].Size], Join = _with > 0 };
+
+    // ---- saved fights
+
+    /// <summary>The fights this player keeps, the newest first, and the way to keep them for good.</summary>
+    public List<SavedFight> Kept { get; set; } = [];
+    public Action<List<SavedFight>>? Keep { get; set; }
+    /// <summary>The last fight started from this window, so that the results can offer to keep it.</summary>
+    Ask? _last;
+    int _keptFirst, _dropping = -1, _daring = -1;
+
+    static SavedFight Form(Ask a) => new(a.Army.Id, a.People, a.AtBase, a.Side, a.Army2?.Id ?? "", a.Army2 is null ? 0 : a.People2, a.Army2 is not null && a.Join);
+
+    void Save(float x, float w) { if (_picks[0].Army is { } army && (_mode != 2 || _picks[1].Army is not null)) Save(Form(Picked(army)), x, Low, w, "Save", "Saved"); }
+
+    void Save(SavedFight fight, float x, float y, float w, string ask, string done)
+    {
+        bool had = Kept.Contains(fight), full = !had && SavedFights.With(Kept, fight) is null;
+        if (Button("save", x, y, w, Line, had ? done : full ? "List is full" : ask, had, off: had || full) && SavedFights.With(Kept, fight) is { } more) Store(more);
+    }
+
+    void Store(List<SavedFight> all) { Kept = all; _dropping = _daring = -1; Keep?.Invoke(all); }
+
+    void Saved()
+    {
+        const int rows = 7; const float row = 92, w = Wide - 2 * Pad;
+        Modes(Pad, 66, 690);
+        if (_mode != 4) return;
+        if (_v.Note.Length > 0) T(744, 66, Wide - 744 - Pad, Line, _v.Note, Gold, .9f);
+        if (Kept.Count == 0)
+        {
+            C(Pad, 330, w, 40, "No saved fights yet.", Ink, 1.1f); C(Pad, 372, w, 34, "Set one up and press Save beside the FIGHT button. It is here in every game you load.", Soft);
+            return;
+        }
+        int pages = (Kept.Count + rows - 1) / rows, page = Math.Clamp(_keptFirst / rows + _turned, 0, pages - 1);
+        int before = page;
+        for (int i = page * rows; i < Math.Min(Kept.Count, (page + 1) * rows); i++)
+        {
+            var k = Kept[i]; Choice? a = desk.Find(k.Army), b = k.Army2.Length > 0 ? desk.Find(k.Army2) : null; bool two = k.Army2.Length > 0, gone = a is null || two && b is null;
+            float y = 116 + (i - page * rows) * row; int n = i - page * rows;
+            Box(Pad, y, w, row - 6, new(.13f, .115f, .1f, 1));
+            Face(a is null ? "" : faces.Lead(a, _v.Battlefield), Pad + 4, y + 4, row - 14); if (two) Face(b is null ? "" : faces.Lead(b, _v.Battlefield), Pad + 88, y + 4, row - 14);
+            float text = Pad + (two ? 180 : 96), room = two ? 560 : 510;
+            T(text, y + 8, room, 36, a is null ? "An army that isn't in this game" : two ? $"{faces.Who(a)} against {(b is null ? "an army that isn't in this game" : faces.Who(b))}" : faces.Who(a), gone ? Soft : Gold, 1.15f);
+            int people = a is null ? 0 : Capped(k.People > 0 ? k.People : a.Size), people2 = b is null ? 0 : Capped(k.People2 > 0 ? k.People2 : b.Size);
+            string from = Rules.Sides[k.Side].ToLowerInvariant();
+            T(text, y + 44, room, 28, gone ? "The mod it came from is off. Turn it on to fight this again." : two ? $"{people} against {people2}. {(k.Join ? $"You fight beside {faces.Who(b!)}" : "You only watch")}. The first comes from the {from}."
+                : $"{people} strong, {(k.AtBase ? "against your base" : "against your squad")}, from the {from}", Soft, .9f);
+            if (!gone && !two) Swords(Pad + 620, y + 32, 24, Level(a!, people), false);
+
+            float x = Wide - Pad - 358;
+            bool closed = k.AtBase && _v.Base is null || _v.OnlyBase && !k.AtBase, huge = people > Rules.Huge || people2 > Rules.Huge, dare = _daring == i;
+            if (!gone && Button("edit" + n, x, y + 24, 92, Line, "Change", size: .88f)) { Open(k, a!, b); return; }
+            if (Button("drop" + n, x + 98, y + 24, 92, Line, _dropping == i ? "Sure?" : "Remove", _dropping == i, size: .88f))
+            {
+                if (_dropping == i) { Store([.. Kept.Where(o => o != k)]); return; }
+                _dropping = i;
+            }
+            if (!gone && Button("start" + n, x + 196, y + 14, 156, 54, closed ? k.AtBase ? "No base yet" : "Own base only" : dare ? "DO IT" : "FIGHT", big: !closed, size: closed ? .88f : 1.15f, off: closed))
+            {
+                if (huge && !dare) _daring = i;
+                else
+                {
+                    _daring = _dropping = -1;
+                    desk.Press(Verb.Fight, _last = new Ask(a!, k.People, k.AtBase, k.Side) { Army2 = b, People2 = k.People2, Join = k.Join });
+                }
+            }
+        }
+        if (_daring >= 0) T(Pad, Low, 640, Line, "Over 1,000 on a side needs a very strong PC. The game can freeze or crash. Save first.", Gold, .9f);
+        else T(Pad, Low, 640, Line, "They come as you saved them, and are here in every game you load.", Soft, .9f);
+        if (pages > 1)
+        {
+            if (Button("up", Wide - Pad - 210, Low, 36, Line, "<", off: page == 0)) page--;
+            C(Wide - Pad - 170, Low, 130, Line, $"Page {page + 1} of {pages}", Soft, .9f);
+            if (Button("down", Wide - Pad - 36, Low, 36, Line, ">", off: page == pages - 1)) page++;
+        }
+        if (page != before || _turned != 0) _dropping = _daring = -1;
+        _keptFirst = page * rows;
+    }
+
+    /// <summary>Puts a saved fight back in the window, to change it. The one in the list stays as it is.</summary>
+    void Open(SavedFight k, Choice a, Choice? b)
+    {
+        Mode(b is not null ? 2 : k.AtBase ? 0 : 1);
+        Set(_picks[0], a, k.People); if (b is not null) { Set(_picks[1], b, k.People2); _with = k.Join ? 2 : 0; }
+        _side = k.Side; _card = b is not null || a.Kind == Kind.Boss;
+
+        void Set(Pick p, Choice c, int people)
+        {
+            var all = c.Kind == Kind.Boss ? _wanted! : desk.Of(c.Kind);
+            (p.Kind, p.Faction, p.Army) = (c.Kind, 0, c);
+            p.Size = Math.Max(0, Array.IndexOf(Sizes, people)); p.First = Math.Max(0, all.ToList().IndexOf(c)) / 10 * 10;
+        }
     }
 
     string You => _mode == 0 && _v.Base is { } home ? home : "Your squad";
@@ -398,7 +495,7 @@ sealed class Panel(Desk desk, Faces faces, int[] armies) : Kit, IUiExtension
         Picture("loading_screen9.dds", 0, 0, Wide, 430, UiImageCrop.Uv(0, .18f, 1, .83f)); Box(0, 0, Wide, 430, new(.05f, .02f, .01f, .42f));
         Box(0, 0, Wide, 56, new(.05f, .04f, .035f, .85f)); Box(0, 340, Wide, 90, new(.05f, .04f, .035f, .85f));
         T(Pad + 2, 8, 290, 42, "PICK A FIGHT", Ink, 1.2f, font: Paint); Modes(330, 10, 760);
-        if (_mode != 2 && two || _mode == 3) return;
+        if (_mode != 2 && two || _mode >= 3) return;
 
         // Yours on the left. Between two armies the first is on the left.
         Choice left = army, right = two ? army2 : army; var other = two ? b : a;
@@ -415,8 +512,8 @@ sealed class Panel(Desk desk, Faces faces, int[] armies) : Kit, IUiExtension
             if (Button("join1", x, 370, 264, 29, $"I fight beside {faces.Who(left)}", _with == 1, size: .85f)) _with = 1;
             if (Button("join", x, 402, 264, 29, $"I fight beside {faces.Who(right)}", _with == 2, size: .85f)) _with = 2;
             Half(0, a, Pad); Half(1, b, Wide / 2 + 12);
-            From(Pad, Low, 420, false); T(456, Low, 440, Line, _v.Note.Length > 0 ? _v.Note : $"{faces.Who(left)} comes from the {Rules.Sides[_side].ToLowerInvariant()}.", _v.Note.Length > 0 ? Gold : Soft, .85f);
-            Go();
+            From(Pad, Low, 420, false); T(456, Low, 330, Line, _v.Note.Length > 0 ? _v.Note : $"{faces.Who(left)} comes from the {Rules.Sides[_side].ToLowerInvariant()}.", _v.Note.Length > 0 ? Gold : Soft, .85f);
+            Save(796, 98); Go();
             return;
         }
         int level = Level(right, People(a));
@@ -430,7 +527,7 @@ sealed class Panel(Desk desk, Faces faces, int[] armies) : Kit, IUiExtension
         T(476, 446, 680, Line, "WHO SHOWS UP", Ink, 1, font: Paint); Crew(faces.Crew(right, People(a), _v.Battlefield), 476, 488, 680, 6, 1, 96, false);
         T(476, 622, 680, 32, "TALE OF THE TAPE", Ink, 1, font: Paint); Tape(faces.Lead(right, true), 476, 658, 680, false);
         Note(476, 750, 680, "The boss is a double. The real one stays at home, safe.");
-        T(Pad, Low, 100, Line, "How many", Soft); Count("n", a, 124, Low); From(330, Low, 500, false); Go();
+        T(Pad, Low, 100, Line, "How many", Soft); Count("n", a, 124, Low); From(330, Low, 450, false); Save(796, 98); Go();
     }
 
     /// <summary>One of two armies, under its picture.</summary>
@@ -529,7 +626,7 @@ sealed class Panel(Desk desk, Faces faces, int[] armies) : Kit, IUiExtension
     {
         const float w = 572;
         T(Pad, 10, 500, 32, Title, Gold, 1.02f);
-        T(Pad, 42, 380, 26, $"{(_v.Phase switch { "Arriving" => "They are on their way", "Cleaning" => "Cleaning up", _ => "Fighting" })}, {Clock(_v.Seconds)}", Ink, .95f);
+        T(Pad, 42, 380, 26, $"{(_v.Phase switch { "Arriving" => _v.Seconds < 10 ? "They are on their way" : $"They are waiting. Look at {_v.Where}", "Cleaning" => "Cleaning up", _ => "Fighting" })}, {Clock(_v.Seconds)}", Ink, .95f);
         Right(Pad + 300, 42, w - 300, 26, _v.By.Length > 0 ? $"Called by {_v.By}" : "", Soft, .85f);
         T(Pad, 70, 270, 24, _v.NameB, Ink, .9f); Right(Pad + 270, 70, w - 270, 24, Count(_v.OurTotal, _v.OurStanding, _v.OurDead), Soft, .85f); Bar(Pad, 94, w, 14, _v.OurTotal, _v.OurStanding, _v.OurDead);
         T(Pad, 110, 270, 24, _v.NameA, Ink, .9f); Right(Pad + 270, 110, w - 270, 24, Count(_v.Total, _v.Standing, _v.Dead), Soft, .85f); Bar(Pad, 134, w, 14, _v.Total, _v.Standing, _v.Dead);
@@ -547,7 +644,7 @@ sealed class Panel(Desk desk, Faces faces, int[] armies) : Kit, IUiExtension
         T(Pad + 2, 8, w - 60, 42, Title, Ink, 1.15f, font: Paint);
         if (withYou) Face(Me, Pad, 64, 160, Green); else Face(_v.B is { } b ? faces.Lead(b, _v.Battlefield) : "", Pad, 64, 160, Green);
         Face(_v.A is { } a ? faces.Lead(a, _v.Battlefield) : "", wide - Pad - 160, 64, 160, Red, opacity: over && sideB ? .4f : 1);
-        string big = !over ? "FIGHTING" : _v.B is null ? won ? "VICTORY" : _v.Winner == "The army wins" ? "DEFEAT" : "DRAW" : _v.Winner is "Nobody is left standing" or "They never met" ? "DRAW" : sideB ? $"{faces.Who(_v.B)}" : _v.A is { } one ? faces.Who(one) : "";
+        string big = !over ? "FIGHTING" : _v.B is null ? won ? "VICTORY" : _v.Winner == "The army wins" ? "DEFEAT" : "DRAW" : _v.Winner is "Nobody is left standing" or "They never met" or "They never got here" ? "DRAW" : sideB ? $"{faces.Who(_v.B)}" : _v.A is { } one ? faces.Who(one) : "";
         C(200, 66, wide - 400, 96, big.ToUpperInvariant(), won ? Gold : new(.85f, .16f, .09f, 1), .85f, Stamp);
         C(200, 160, wide - 400, 30, over ? _v.Winner : "Still going", Ink, 1.05f);
         C(200, 190, wide - 400, 28, Clock(_v.Seconds) + (_v.By.Length > 0 ? $", called by {_v.By}" : ""), Soft, .95f);
@@ -568,11 +665,13 @@ sealed class Panel(Desk desk, Faces faces, int[] armies) : Kit, IUiExtension
                 T(x + 104, y + 30, each - 110, 24, $"{k.Downed} knocked out, {k.Killed} killed", Brown, .85f);
             }
         });
-        T(Pad, 640, w, 30, _v.Note.Length > 0 ? _v.Note : "Clean up takes back what you looted. Do it before you take this mod out.", _v.Note.Length > 0 ? Gold : Soft, .9f);
+        bool round = _v is { IsRound: true, Gauntlet: not null };
+        bool keep = !round && _last is not null && _last.Army.Id == _v.A?.Id && _last.Army2?.Id == _v.B?.Id;
+        if (keep) Save(Form(_last!), wide - Pad - 190, 636, 190, "Save this fight", "Saved");
+        T(Pad, 640, keep ? w - 200 : w, 30, _v.Note.Length > 0 ? _v.Note : "Clean up takes back what you looted. Do it before you take this mod out.", _v.Note.Length > 0 ? Gold : Soft, .9f);
 
         const float third = (w - 2 * Gap) / 3, y0 = 678;
         if (Button("clean", Pad, y0, third, 44, over ? "Clean up" : "Stop and clean up")) desk.Press(Verb.Clean);
-        bool round = _v is { IsRound: true, Gauntlet: not null };
         if (!over) { if (Button("less", Pad + third + Gap, y0, third, 44, "Make it small")) _more = false; }
         if (round && over)
         {

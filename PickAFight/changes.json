@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.4.0",
+    "lines": [
+      "Saved fights: press Save beside the FIGHT button or after a fight, and start it again with one click under Saved. They are there in every game you load.",
+      "An army that can't get to you because you are looking somewhere else no longer costs you a Gauntlet round, and the window tells you to look there.",
+      "On somebody's server you see the faces on the board too. That needs Meitou 0.61 or newer."
+    ]
+  },
+  {
     "version": "0.3.1",
     "lines": [
       "After an update, this window tells you once what changed.",
